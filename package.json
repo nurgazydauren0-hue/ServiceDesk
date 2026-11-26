@@ -1,6 +1,6 @@
 {
   "name": "servicedesk",
-  "version": "1.0.0",
+  "version": "2026.11.26",
   "private": true,
   "type": "module",
   "description": "ServiceDesk — управление IT-заявками, командой и отчётами",
