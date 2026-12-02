@@ -3,8 +3,8 @@
 import { Settings } from 'lucide-react';
 import './navigation-motion.css';
 
-export function AnimatedNavIcon({ kind, size = 19, success = false }) {
-  const className = `animated-nav-icon ani-${kind}${kind === 'create' && success ? ' is-success' : ''}`;
+export function AnimatedNavIcon({ kind, size = 19, success = false, ringing = false }) {
+  const className = `animated-nav-icon ani-${kind}${kind === 'create' && success ? ' is-success' : ''}${ringing ? ' is-ringing' : ''}`;
   const props = {
     width: size,
     height: size,
@@ -83,6 +83,12 @@ export function AnimatedNavIcon({ kind, size = 19, success = false }) {
       </>
     ),
     support: <path className="ani-support-arrow" d="M7 17 17 7M7 7h10v10" />,
+    bell: (
+      <>
+        <path className="ani-bell-body" d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
+        <path className="ani-bell-clapper" d="M10.268 21a2 2 0 0 0 3.464 0" />
+      </>
+    ),
     headset: (
       <g className="ani-headset">
         <path d="M3 14v-3a9 9 0 0 1 18 0v3m0 3v1a4 4 0 0 1-4 4h-3" />

@@ -97,6 +97,35 @@
   0%, 75%, 100% { transform: translate(0, 0) rotate(0); }
   35% { transform: translate(var(--tile-x), var(--tile-y)) rotate(var(--tile-turn)); }
 }
+/* Notification bell: swings from its top like a real bell, the clapper lags behind. */
+.ani-bell-body,
+.ani-bell-clapper {
+  transform-box: view-box !important;
+  transform-origin: 12px 2px !important;
+}
+:where(a, button):is(:hover, :focus-visible, [aria-expanded='true']) .ani-bell .ani-bell-body {
+  animation: nav-bell-ring 1.1s ease-in-out infinite;
+}
+:where(a, button):is(:hover, :focus-visible, [aria-expanded='true']) .ani-bell .ani-bell-clapper {
+  animation: nav-bell-clapper 1.1s ease-in-out infinite;
+}
+/* New unread notifications: one short ring when the counter grows. */
+.ani-bell.is-ringing .ani-bell-body { animation: nav-bell-ring 0.9s ease-in-out 2; }
+.ani-bell.is-ringing .ani-bell-clapper { animation: nav-bell-clapper 0.9s ease-in-out 2; }
+@keyframes nav-bell-ring {
+  0%, 60%, 100% { transform: rotate(0); }
+  10% { transform: rotate(14deg); }
+  22% { transform: rotate(-12deg); }
+  34% { transform: rotate(8deg); }
+  46% { transform: rotate(-4deg); }
+}
+@keyframes nav-bell-clapper {
+  0%, 60%, 100% { transform: translateX(0); }
+  12% { transform: translateX(-1.6px); }
+  24% { transform: translateX(1.4px); }
+  36% { transform: translateX(-0.8px); }
+  48% { transform: translateX(0.4px); }
+}
 @keyframes nav-ticket-wiggle {
   0%, 70%, 100% { transform: rotate(0); }
   20% { transform: rotate(-8deg); }
