@@ -136,6 +136,8 @@ fieldset {
   width: 1px;
   height: 1px;
   padding: 0;
+  margin: -1px;
+  border: 0;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
@@ -1085,6 +1087,9 @@ fieldset {
   padding: 2px 6px;
 }
 .table-scroll {
+  /* Contains absolutely positioned .sr-only captions; without it they
+     escape the scroller and widen the whole page on phones. */
+  position: relative;
   overflow: auto;
   width: 100%;
 }
