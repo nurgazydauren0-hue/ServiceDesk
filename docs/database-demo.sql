@@ -155,6 +155,31 @@ JOIN "User" u ON u.id = p."userId"
 JOIN "User" author ON author.id = t."createdById"
 ORDER BY p."joinedAt" DESC;
 
+-- 3.8 История изменений (TicketEvent): последние 20 событий — кто, что и когда.
+--     Те же строки видны в карточке заявки в блоке «История изменений».
+SELECT 'SD-' || lpad(e."ticketId"::text, 4, '0') AS ticket, e.type,
+       e."fromValue" AS was, e."toValue" AS became,
+       COALESCE(u.name, 'Пользователь удалён') AS who, e."createdAt" AS at
+FROM "TicketEvent" e
+LEFT JOIN "User" u ON u.id = e."actorId"
+ORDER BY e."createdAt" DESC, e.id DESC
+LIMIT 20;
+
+-- 3.9 Оценки решений (TicketRating, связь «один к одному» с Ticket):
+--     средняя оценка каждого исполнителя — колонка «Оценка» в разделе «Отчёты».
+SELECT u.name AS assignee, COUNT(*) AS ratings, ROUND(AVG(r.score), 1) AS average
+FROM "TicketRating" r
+JOIN "Ticket" t ON t.id = r."ticketId"
+JOIN "User" u ON u.id = t."assignedToId"
+GROUP BY u.name
+ORDER BY average DESC;
+
+-- 3.10 Сколько раз поставили 5, 4, 3, 2 и 1 звезду — блок «Оценки решений»
+SELECT score, COUNT(*) AS ratings
+FROM "TicketRating"
+GROUP BY score
+ORDER BY score DESC;
+
 
 -- ============================================================
 -- 4. Права доступа: каждая роль получает свой WHERE
@@ -221,6 +246,19 @@ INSERT INTO "Category" (id, name) VALUES ('demo-empty', NULL);
 INSERT INTO "SupportRequest" ("ticketId", "authorId", type, message, "updatedAt")
 SELECT t.id, t."createdById", 'SPAM', 'Проверка типа обращения', now()
 FROM "Ticket" t ORDER BY t.id LIMIT 1;
+
+-- 5.7 Один к одному: у заявки не может быть двух оценок (первичный ключ = ticketId).
+--     Запрос пытается вставить две оценки одной заявке за раз.
+--     Ожидаемая ошибка: duplicate key value violates unique constraint "TicketRating_pkey"
+INSERT INTO "TicketRating" ("ticketId", score, "updatedAt")
+SELECT MIN(id), 5, now() FROM "Ticket"
+UNION ALL
+SELECT MIN(id), 4, now() FROM "Ticket";
+
+-- 5.8 CHECK: оценка вне диапазона 1–5
+--     Ожидаемая ошибка: violates check constraint "TicketRating_score_check"
+INSERT INTO "TicketRating" ("ticketId", score, "updatedAt")
+SELECT MAX(id), 7, now() FROM "Ticket";
 
 -- 5.6 ON DELETE RESTRICT: удалить категорию, в которой есть заявки
 --     Ожидаемая ошибка: update or delete on table "Category" violates foreign key constraint
