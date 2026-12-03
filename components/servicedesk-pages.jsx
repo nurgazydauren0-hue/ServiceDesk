@@ -921,6 +921,85 @@ function TicketTrendPanel({ initialData, endpoint, title }) {
   );
 }
 
+/** Employee: what needs their action — tickets waiting for their reply and support requests. */
+function MyActionsPanel({ actions }) {
+  const { t, locale } = useLanguage();
+  const metrics = [
+    {
+      label: 'Ждут вашего ответа',
+      caption: 'Специалист задал вопрос — статус «Ожидание»',
+      value: actions.waiting,
+      href: '/tickets?status=WAITING',
+      Icon: Hourglass,
+      tone: 'purple',
+    },
+    {
+      label: 'Жалобы и вопросы на рассмотрении',
+      caption: 'Ваши обращения в центр поддержки',
+      value: actions.activeRequests,
+      href: '/support',
+      Icon: Headset,
+      tone: 'amber',
+    },
+    {
+      label: 'Ответы за неделю',
+      caption: 'Администратор ответил в центре поддержки',
+      value: actions.answered,
+      href: '/support',
+      Icon: CircleCheck,
+      tone: 'red',
+    },
+  ];
+  return (
+    <section className="panel attention-panel" aria-labelledby="my-actions-title">
+      <div className="panel-heading">
+        <div>
+          <h2 id="my-actions-title">
+            <CircleAlert size={18} /> {t('Что от вас нужно')}
+          </h2>
+          <p>{t('Заявки, где специалист ждёт вашего ответа, и ваши обращения в центр поддержки')}</p>
+        </div>
+      </div>
+      <div className="attention-metrics">
+        {metrics.map(({ label, caption, value, href, Icon, tone }) => (
+          <Link key={label} href={href} className={`attention-metric tone-${tone}${value ? '' : ' is-clear'}`}>
+            <span className="attention-metric-icon"><Icon size={18} /></span>
+            <span className="attention-metric-text">
+              <strong>{value.toLocaleString(locale)}</strong>
+              <span>{t(label)}</span>
+              <small>{t(caption)}</small>
+            </span>
+            <ArrowRight size={15} className="attention-metric-arrow" />
+          </Link>
+        ))}
+      </div>
+      {actions.tickets.length ? (
+        <ul className="attention-list">
+          {actions.tickets.map((ticket) => (
+            <li key={ticket.id}>
+              <Link href={`/tickets/${ticket.id}#comment`} className="attention-ticket">
+                <span className="ticket-id">SD-{String(ticket.id).padStart(4, '0')}</span>
+                <span className="attention-ticket-title">{ticket.title}</span>
+                <span className="attention-ticket-meta">
+                  {categoryLabel(ticket.category?.name, t)} · {t('обновлена {date}', { date: date(ticket.updatedAt, locale) })}
+                </span>
+              </Link>
+              <Priority value={ticket.priority} />
+              <Status value={ticket.status} />
+              <UserName user={ticket.assignedTo} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="attention-empty">
+          <CircleCheck size={18} />
+          {t('Специалисты ничего от вас не ждут — всё в порядке.')}
+        </p>
+      )}
+    </section>
+  );
+}
+
 function AttentionPanel({ attention, onChanged }) {
   const { t, locale } = useLanguage();
   const user = useCurrentUser();
@@ -1086,6 +1165,7 @@ export function DashboardPage() {
       ) : (
         <>
           {data.attention && <AttentionPanel attention={data.attention} onChanged={reload} />}
+          {data.myActions && <MyActionsPanel actions={data.myActions} />}
           <div className="section-line">
             <h2>{t('Пульс поддержки')}</h2>
             <span>
