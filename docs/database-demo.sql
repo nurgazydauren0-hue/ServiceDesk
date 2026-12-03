@@ -146,6 +146,15 @@ FROM "SupportRequest"
 GROUP BY type, status
 ORDER BY type, status;
 
+-- 3.7 Связь «многие ко многим»: кто к каким заявкам присоединился («У меня тоже»)
+SELECT 'SD-' || lpad(t.id::text, 4, '0') AS ticket, t.title,
+       author.name AS author, u.name AS joined_user, p."joinedAt"
+FROM "TicketParticipant" p
+JOIN "Ticket" t ON t.id = p."ticketId"
+JOIN "User" u ON u.id = p."userId"
+JOIN "User" author ON author.id = t."createdById"
+ORDER BY p."joinedAt" DESC;
+
 
 -- ============================================================
 -- 4. Права доступа: каждая роль получает свой WHERE
@@ -165,6 +174,14 @@ WHERE "assignedToId" = (SELECT id FROM "User" WHERE role = 'AGENT' ORDER BY "cre
 
 -- 4.3 Администратор видит все заявки (без ограничения WHERE)
 SELECT COUNT(*) AS admin_sees FROM "Ticket";
+
+-- 4.4 Сотрудник видит свои заявки И те, к которым присоединился (участник)
+SELECT COUNT(*) AS employee_with_joined_sees
+FROM "Ticket" t
+WHERE t."createdById" = (SELECT id FROM "User" WHERE role = 'EMPLOYEE' ORDER BY "createdAt" LIMIT 1)
+   OR EXISTS (SELECT 1 FROM "TicketParticipant" p
+              WHERE p."ticketId" = t.id
+                AND p."userId" = (SELECT id FROM "User" WHERE role = 'EMPLOYEE' ORDER BY "createdAt" LIMIT 1));
 
 
 -- ============================================================
