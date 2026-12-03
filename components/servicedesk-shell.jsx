@@ -11,6 +11,7 @@ import { useLanguage } from './language-provider';
 import { useCurrentDate } from './current-date';
 import NotificationBell from './notification-bell';
 import Toaster from './toaster';
+import CommandPalette, { CommandPaletteButton } from './command-palette';
 import './header-controls.css';
 
 const UserContext = createContext(null);
@@ -73,6 +74,7 @@ export default function ServiceDeskShell({ user: initialUser, children }) {
   const [user, setUser] = useState(initialUser);
   const [menu, setMenu] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [ticketCreated, setTicketCreated] = useState(false);
   const menuRef = useRef(null);
   const avatarTriggerRef = useRef(null);
@@ -101,7 +103,27 @@ export default function ServiceDeskShell({ user: initialUser, children }) {
   }
   useEffect(() => {
     setMenu(false);
+    setPaletteOpen(false);
   }, [pathname]);
+  // Ctrl+K (Cmd+K on macOS) opens quick search from any page.
+  useEffect(() => {
+    function onKey(event) {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setMenu(false);
+        setPaletteOpen((value) => !value);
+      }
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+  const palettePages = [
+    ...navigation.filter((entry) => !entry.admin || user.role === 'ADMIN'),
+    { href: '/support', label: 'Центр поддержки' },
+    { href: '/notifications', label: 'Уведомления' },
+    { href: '/profile', label: 'Мой профиль' },
+    { href: '/settings', label: 'Настройки' },
+  ];
   useEffect(() => {
     let timeout;
     function onTicketCreated() {
@@ -224,6 +246,7 @@ export default function ServiceDeskShell({ user: initialUser, children }) {
               <span className="workspace-online">
                 <i /> {t('Рабочее пространство')}
               </span>
+              <CommandPaletteButton onOpen={() => { setMenu(false); setPaletteOpen(true); }} />
               <NotificationBell user={user} onNavigate={sidebar.afterNavigate} />
               <div className="avatar-menu" ref={menuRef}>
                 <button
@@ -284,6 +307,12 @@ export default function ServiceDeskShell({ user: initialUser, children }) {
       </div>
       {confirmSignOut && <SignOutDialog onClose={cancelSignOut} />}
       <Toaster />
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        pages={palettePages}
+        onNavigate={sidebar.afterNavigate}
+      />
     </UserContext.Provider>
   );
 }

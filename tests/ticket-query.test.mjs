@@ -142,3 +142,11 @@ test('группа открытых и фильтр «без исполните�
   assert.deepEqual(query(admin, { assignedToId: 'user-7' }).findMany.where.AND.at(-1), { assignedToId: 'user-7' });
   assert.throws(() => query(admin, { statusGroup: 'closed' }), (error) => error.status === 400);
 });
+
+test('поиск понимает номер заявки в виде с экрана: 42, #42, SD-0042, sd42', () => {
+  const idFilter = (q) => query(admin, { q }).findMany.where.AND.at(-1).OR.find((part) => 'id' in part);
+  for (const q of ['42', '#42', 'SD-0042', 'sd-42', 'sd42', 'SD0042'])
+    assert.deepEqual(idFilter(q), { id: 42 }, q);
+  for (const q of ['SD-', 'SD-0', 'abc42', '42abc', '99999999999'])
+    assert.equal(idFilter(q), undefined, q);
+});
