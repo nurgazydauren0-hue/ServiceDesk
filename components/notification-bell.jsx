@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Bell, CheckCheck, FilePlus2, MessageSquare, RefreshCw, RotateCcw } from 'lucide-react';
+import AnimatedNavIcon from './animated-nav-icon';
 import { useLanguage } from './language-provider';
 import { formatDate } from '../lib/date-format.js';
 import { useNotificationReadState } from './use-notification-read-state';
@@ -34,6 +35,17 @@ export default function NotificationBell({ user, onNavigate }) {
   const triggerRef = useRef(null);
   const unread = notifications.filter((item) => !readIds.includes(item.id)).length;
   const unreadLabel = unread > 99 ? '99+' : notifications.length >= FEED_LIMIT ? `${unread}+` : String(unread);
+  // Ring once whenever the number of unread notifications grows.
+  const [ringing, setRinging] = useState(false);
+  const previousUnread = useRef(0);
+  useEffect(() => {
+    const grew = unread > previousUnread.current;
+    previousUnread.current = unread;
+    if (!grew) return undefined;
+    setRinging(true);
+    const timer = setTimeout(() => setRinging(false), 1900);
+    return () => clearTimeout(timer);
+  }, [unread]);
   const visibleNotifications = onlyNew
     ? notifications.filter((item) => item.type === 'ticket_created' && item.status === 'NEW')
     : notifications;
@@ -149,7 +161,7 @@ export default function NotificationBell({ user, onNavigate }) {
         aria-controls={open ? 'notification-panel' : undefined}
         onClick={toggle}
       >
-        <Bell size={20} aria-hidden="true" />
+        <AnimatedNavIcon kind="bell" size={20} ringing={ringing} />
         {unread > 0 && <span className="notification-count" aria-hidden="true">{unreadLabel}</span>}
       </button>
       {open && (

@@ -3,7 +3,7 @@ import Credentials from 'next-auth/providers/credentials';
 import { prisma } from './lib/prisma.js';
 import { loginSchema } from './lib/validation.js';
 import { verifyPassword, hashPassword } from './lib/passwords.js';
-import { consumeRateLimit } from './lib/rate-limit.js';
+import { consumeRateLimit, resetRateLimit } from './lib/rate-limit.js';
 import { LoginServiceUnavailable, LoginRateLimited } from './lib/login-errors.js';
 
 let dummyHash;
@@ -28,6 +28,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             user?.passwordHash || (await dummyHash),
           );
           if (!user || !valid) return null;
+          // Only failed attempts should count: a correct password clears the counter.
+          await resetRateLimit('login', email);
           return {
             id: user.id,
             name: user.name,

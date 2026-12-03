@@ -1514,6 +1514,20 @@ export function TicketDetailPage({ id, created = false }) {
   );
   const [deleting, setDeleting] = useState(false);
   if (loading) return <Loading />;
+  // A missing ticket and a ticket the role may not see both answer 404: retrying cannot help.
+  if (error === 'Заявка не найдена.')
+    return (
+      <div className="empty-state">
+        <span className="empty-icon">
+          <Inbox size={28} />
+        </span>
+        <h3>{t('Заявка не найдена')}</h3>
+        <p>{t('Возможно, её удалили или у вас нет к ней доступа.')}</p>
+        <Link href="/tickets" className="button secondary">
+          <ArrowLeft size={16} /> {t('К списку заявок')}
+        </Link>
+      </div>
+    );
   if (error) return <ResourceError error={error} retry={reload} />;
   const ticket = data.ticket;
   const editable =
