@@ -214,7 +214,10 @@ html[data-theme='dark'] :is(.nav-item, .workspace-label, .nav-caption, .brand sm
 html[data-theme='dark'] .eyebrow { color: var(--muted) !important; }
 html[data-theme='dark'] :is(.text-link:hover, .back-link:hover, .ticket-title:hover, .auth-link a, .support-note a, .field > span) { color: var(--accent-text); }
 html[data-theme='dark'] .nav-item:hover { background: var(--surface-raised); color: var(--text); }
-html[data-theme='dark'] :is(.nav-item.active, .support-queues button[aria-pressed='true']) { background: var(--accent-soft); color: var(--accent-text); border-color: #355580; }
+html[data-theme='dark'] .support-queues button[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent-text); border-color: #355580; }
+/* Active sidebar item in the dark theme: white with black text. */
+html[data-theme='dark'] :is(.nav-item.active, .nav-item.active:hover) { background: #f4f6f9; color: #0f1723; }
+html[data-theme='dark'] .nav-item.active .nav-active-dot { background: #0f1723; }
 html[data-theme='dark'] .topbar-divider { background: var(--line); }
 html[data-theme='dark'] :is(.help-panel, .hero, .auth-story) { background: #172a44; border-color: #2e4669; }
 html[data-theme='dark'] .support-note { background: #182b43; border-color: #304866; }

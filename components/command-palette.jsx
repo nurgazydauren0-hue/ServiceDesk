@@ -13,10 +13,16 @@ const ticketCode = (id) => `SD-${String(id).padStart(4, '0')}`;
 export function CommandPaletteButton({ onOpen }) {
   const { t } = useLanguage();
   return (
-    <button type="button" className="palette-trigger" onClick={onOpen} aria-label={t('Быстрый поиск')} title={t('Быстрый поиск')}>
+    <button
+      type="button"
+      className="palette-trigger"
+      onClick={onOpen}
+      aria-label={t('Быстрый поиск')}
+      aria-keyshortcuts="Control+K"
+      title={t('Быстрый поиск (Ctrl+K)')}
+    >
       <Search size={16} aria-hidden="true" />
       <span className="palette-trigger-text">{t('Поиск')}</span>
-      <kbd className="palette-trigger-kbd">Ctrl K</kbd>
     </button>
   );
 }

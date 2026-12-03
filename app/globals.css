@@ -335,10 +335,14 @@ fieldset {
   background: #f6f8fb;
   color: #233a50;
 }
-.nav-item.active {
-  background: var(--accent-soft);
-  color: var(--accent-text);
+.nav-item.active,
+.nav-item.active:hover {
+  background: #121a26;
+  color: #ffffff;
   font-weight: 400;
+}
+.nav-item.active .nav-active-dot {
+  background: #ffffff;
 }
 .nav-active-dot {
   height: 6px;
@@ -2177,6 +2181,34 @@ td:last-child {
   font-size: 9px;
   line-height: 1.7;
   margin-top: 7px;
+}
+.forgot-password {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  margin: -8px 0 4px;
+}
+.forgot-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.forgot-link:hover {
+  text-decoration: underline;
+}
+.forgot-note {
+  justify-self: stretch;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: var(--surface-subtle, #f6f8fb);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
 }
 .auth-form .registration-note {
   font-size: 10px;

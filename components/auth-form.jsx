@@ -23,6 +23,7 @@ export default function AuthForm({ register = false }) {
   const { t } = useLanguage();
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function submit(event) {
@@ -68,8 +69,9 @@ export default function AuthForm({ register = false }) {
             : 'Неверный email или пароль. Проверьте данные и попробуйте снова.',
         );
       }
+      // A navigation already loads fresh server data in Next.js 16; an extra
+      // refresh() on top of it overlaps two transitions.
       router.replace('/');
-      router.refresh();
     } catch {
       fail('Не удалось войти. Попробуйте ещё раз.');
     }
@@ -198,16 +200,30 @@ export default function AuthForm({ register = false }) {
                     {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                   </button>
                 </div>
-                {register ? (
+                {register && (
                   <small className="password-hint">
                     {t('Не менее 12 символов: используйте буквы и цифры.')}
                   </small>
-                ) : (
-                  <small className="password-hint">
-                    {t('Забыли пароль? Обратитесь к администратору — он выдаст временный.')}
-                  </small>
                 )}
               </label>
+              {!register && (
+                <div className="forgot-password">
+                  <button
+                    type="button"
+                    className="forgot-link"
+                    aria-expanded={forgotOpen}
+                    aria-controls="forgot-note"
+                    onClick={() => setForgotOpen((value) => !value)}
+                  >
+                    {t('Забыли пароль?')}
+                  </button>
+                  {forgotOpen && (
+                    <p id="forgot-note" className="forgot-note">
+                      {t('Пароль сбрасывает администратор: он выдаст вам временный.')}
+                    </p>
+                  )}
+                </div>
+              )}
             </fieldset>
             <Message>{error}</Message>
             <button className="button primary" disabled={busy}>

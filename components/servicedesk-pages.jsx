@@ -1541,7 +1541,6 @@ export function NewTicketPage() {
       clearSubmittedDraft(submittedValues);
       window.dispatchEvent(new CustomEvent('servicedesk:ticket-created'));
       router.push(`/tickets/${result.ticket.id}?created=1`);
-      router.refresh();
     } catch (error) {
       setFailure(error.message);
       setBusy(false);
@@ -1806,7 +1805,6 @@ export function TicketDetailPage({ id, created = false }) {
     try {
       await request(`/api/tickets/${id}`, { method: 'DELETE' });
       router.push('/tickets');
-      router.refresh();
     } catch (error) {
       setFailure(error.message);
       setBusy(false);
