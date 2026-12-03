@@ -18,6 +18,7 @@ import {
 import { useLanguage } from './language-provider';
 import { initials, roleLabels, useCurrentUser } from './servicedesk-shell';
 import { formatDate } from '../lib/date-format.js';
+import { showToast } from './toaster';
 import './profile-page.css';
 
 function joinedAt(value, locale) {
@@ -26,7 +27,11 @@ function joinedAt(value, locale) {
 
 function ProfileMessage({ children, success = false }) {
   const { t } = useLanguage();
-  if (!children) return null;
+  const toastText = success && children ? t(children) : '';
+  useEffect(() => {
+    if (toastText) showToast(toastText);
+  }, [toastText]);
+  if (!children || toastText) return null;
   return (
     <div
       className={`notice ${success ? 'notice-success' : 'notice-error'}`}

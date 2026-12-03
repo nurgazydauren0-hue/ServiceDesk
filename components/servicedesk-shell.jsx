@@ -10,6 +10,7 @@ import SignOutDialog from './signout-dialog';
 import { useLanguage } from './language-provider';
 import { useCurrentDate } from './current-date';
 import NotificationBell from './notification-bell';
+import Toaster from './toaster';
 import './header-controls.css';
 
 const UserContext = createContext(null);
@@ -272,6 +273,7 @@ export default function ServiceDeskShell({ user: initialUser, children }) {
         </div>
       </div>
       {confirmSignOut && <SignOutDialog onClose={cancelSignOut} />}
+      <Toaster />
     </UserContext.Provider>
   );
 }

@@ -65,6 +65,7 @@ import TicketColumnHeader from './ticket-column-header';
 import { FavoriteButton, FavoritesToggle, useTicketFavorites } from './ticket-favorites';
 import DraftStatus from './draft-status';
 import { TicketSupportRequests } from './support-requests';
+import { showToast } from './toaster';
 import { usePersistentLocalState } from './use-persistent-local-state';
 import { EMPTY_TICKET_DRAFT, hasTicketDraft, isCommentDraft, isTicketDraft } from '../lib/ticket-drafts.js';
 import './dashboard-interactions.css';
@@ -173,6 +174,12 @@ export function useResource(url, version = 0) {
 }
 export function Message({ children, success = false, values }) {
   const { t } = useLanguage();
+  // Success text becomes a toast; errors stay inline next to the form.
+  const toastText = success && typeof children === 'string' && children ? t(children, values) : '';
+  useEffect(() => {
+    if (toastText) showToast(toastText);
+  }, [toastText]);
+  if (toastText) return null;
   return children ? (
     <div
       className={`notice ${success ? 'notice-success' : 'notice-error'}`}
