@@ -1034,6 +1034,16 @@ function AttentionPanel({ attention, onChanged }) {
       Icon: Hourglass,
       tone: 'purple',
     },
+    ...(admin && Number.isInteger(attention.supportRequests)
+      ? [{
+          label: 'Жалобы и вопросы',
+          caption: 'Ждут ответа в центре поддержки',
+          value: attention.supportRequests,
+          href: '/support',
+          Icon: Headset,
+          tone: 'red',
+        }]
+      : []),
   ];
   async function assign(ticket, assignedToId) {
     setBusy(String(ticket.id));
