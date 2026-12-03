@@ -243,9 +243,6 @@ export default function ServiceDeskShell({ user: initialUser, children }) {
               <span className="topbar-title">{t(title)}</span>
             </div>
             <div className="topbar-end">
-              <span className="workspace-online">
-                <i /> {t('Рабочее пространство')}
-              </span>
               <CommandPaletteButton onOpen={() => { setMenu(false); setPaletteOpen(true); }} />
               <NotificationBell user={user} onNavigate={sidebar.afterNavigate} />
               <div className="avatar-menu" ref={menuRef}>

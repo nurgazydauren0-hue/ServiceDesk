@@ -1022,6 +1022,9 @@ function AttentionPanel({ attention, onChanged }) {
                     <option key={member.id} value={member.id}>{member.name}</option>
                   ))}
                 </select>
+              ) : ticket.assignedToId === user.id ? (
+                // The agent's own name in every row of their own list adds nothing.
+                <span className="attention-own" />
               ) : (
                 <UserName user={ticket.assignedTo} />
               )}
@@ -1064,12 +1067,12 @@ export function DashboardPage() {
             <span /> {t('ПОДДЕРЖКА, КОТОРАЯ РЯДОМ')}
           </span>
           <h2>
-            {t('Управляй заявками.')}
+            {t('Что-то не работает?')}
             <br />
-            <span>{t('Решай задачи быстрее.')}</span>
+            <span>{t('Мы поможем.')}</span>
           </h2>
           <p>
-            {t('Все обращения сотрудников, статусы выполнения и работа команды — в одной системе.')}
+            {t('Опишите проблему — специалист подключится, а статус и ответы вы увидите здесь.')}
           </p>
           <NewButton />
         </div>
@@ -1106,12 +1109,18 @@ export function DashboardPage() {
             <div className="panel-heading">
               <div>
                 <h2>
-                  {t('Последние заявки')}{' '}
+                  {t(user.role === 'EMPLOYEE' ? 'Ваши последние заявки' : 'Последние заявки')}{' '}
                   <span className="count-pill">
                     {data.recentTickets.length.toLocaleString(locale)}
                   </span>
                 </h2>
-                <p>{t('Недавно созданные обращения сотрудников')}</p>
+                <p>
+                  {t(user.role === 'EMPLOYEE'
+                    ? 'Заявки, которые вы создали недавно'
+                    : user.role === 'AGENT'
+                      ? 'Недавние заявки, назначенные вам или созданные вами'
+                      : 'Недавно созданные обращения сотрудников')}
+                </p>
               </div>
               <Link href="/tickets" className="text-link">
                 {t('Все заявки')} <ArrowRight size={15} />
