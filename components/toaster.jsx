@@ -11,8 +11,13 @@ const EVENT = 'servicedesk:toast';
 const MAX_TOASTS = 3;
 
 /** Show a success toast with already translated text. */
+let last = { text: '', at: 0 };
 export function showToast(text) {
   if (typeof window === 'undefined' || !text) return;
+  // The same message twice within a moment is one event (e.g. a message re-rendered after reload).
+  const now = Date.now();
+  if (last.text === text && now - last.at < 800) return;
+  last = { text, at: now };
   window.dispatchEvent(new CustomEvent(EVENT, { detail: { text } }));
 }
 

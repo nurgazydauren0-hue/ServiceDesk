@@ -39,6 +39,8 @@ import {
   Sparkles,
   Ticket,
   Trash2,
+  Columns3,
+  LayoutList,
   TrendingUp,
   UsersRound,
   X,
@@ -66,6 +68,7 @@ import { FavoriteButton, FavoritesToggle, useTicketFavorites } from './ticket-fa
 import DraftStatus from './draft-status';
 import { TicketSupportRequests } from './support-requests';
 import { showToast } from './toaster';
+import TicketBoard from './ticket-board';
 import { usePersistentLocalState } from './use-persistent-local-state';
 import { EMPTY_TICKET_DRAFT, hasTicketDraft, isCommentDraft, isTicketDraft } from '../lib/ticket-drafts.js';
 import './dashboard-interactions.css';
@@ -1126,6 +1129,8 @@ export function DashboardPage() {
   );
 }
 
+const BOARD_LIMIT = 100;
+
 export function TicketsPage({ mine = false }) {
   const { t, locale } = useLanguage();
   const user = useCurrentUser();
@@ -1141,8 +1146,9 @@ export function TicketsPage({ mine = false }) {
   const categoryId = searchParams.get('categoryId') || '';
   const statusGroup = searchParams.get('statusGroup') || '';
   const onlyFavorites = searchParams.get('favorites') === '1';
-  const sort = searchParams.get('sort') || 'newest';
-  const page = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1);
+  const board = searchParams.get('view') === 'board';
+  const sort = searchParams.get('sort') || (board ? 'priority' : 'newest');
+  const page = board ? 1 : Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1);
   const [search, setSearch] = useState(query);
   const previousFavoriteIds = useRef(null);
 
@@ -1185,6 +1191,8 @@ export function TicketsPage({ mine = false }) {
     statusGroup,
     sort,
     page: String(page),
+    // The board shows one large page (the API allows up to 100) instead of pagination.
+    ...(board ? { pageSize: String(BOARD_LIMIT) } : {}),
     ...(mine || searchParams.get('mine') === '1' ? { mine: '1' } : {}),
     ...(onlyFavorites ? { favoriteIds: favorites.ids.join(',') } : {}),
   });
@@ -1196,7 +1204,8 @@ export function TicketsPage({ mine = false }) {
   const filtered = !!(query || status || priority || assigneeRole || assignedToId || categoryId || statusGroup || onlyFavorites);
   function reset() {
     setSearch('');
-    window.history.replaceState(null, '', pathname);
+    // Resetting filters keeps the chosen view (list or board).
+    window.history.replaceState(null, '', board ? `${pathname}?view=board` : pathname);
   }
   const controls = {
     sort, status, priority, assigneeRole, assignedToId, categoryId, statusGroup,
@@ -1242,6 +1251,14 @@ export function TicketsPage({ mine = false }) {
             ready={favorites.ready}
             onToggle={(active) => updateFilters({ favorites: active ? '1' : '' })}
           />
+          <div className="view-toggle" role="group" aria-label={t('Вид списка заявок')}>
+            <button type="button" aria-pressed={!board} onClick={() => updateFilters({ view: '' })}>
+              <LayoutList size={15} aria-hidden="true" /> {t('Список')}
+            </button>
+            <button type="button" aria-pressed={board} onClick={() => updateFilters({ view: 'board' })}>
+              <Columns3 size={15} aria-hidden="true" /> {t('Доска')}
+            </button>
+          </div>
         </div>
         {filtered && (
           <div className="filter-summary">
@@ -1261,14 +1278,18 @@ export function TicketsPage({ mine = false }) {
             )}
           </div>
         )}
-        <TicketTable
-          tickets={loading || error ? [] : data?.tickets || []}
-          controls={controls}
-        />
+        {!board && (
+          <TicketTable
+            tickets={loading || error ? [] : data?.tickets || []}
+            controls={controls}
+          />
+        )}
         {loading ? (
           <Loading variant="rows" />
         ) : error ? (
           <ResourceError error={error} retry={reload} />
+        ) : board ? (
+          <TicketBoard tickets={data.tickets} total={data.total} limit={BOARD_LIMIT} />
         ) : data.tickets.length ? (
           <>
             <div className="pagination">
@@ -1605,7 +1626,7 @@ export function TicketDetailPage({ id, created = false }) {
       : '',
   );
   const [deleting, setDeleting] = useState(false);
-  if (loading) return <Loading variant="detail" />;
+  if (loading && !data) return <Loading variant="detail" />;
   // A missing ticket and a ticket the role may not see both answer 404: retrying cannot help.
   if (error === 'Заявка не найдена.')
     return (
@@ -2147,7 +2168,7 @@ export function TeamPage() {
             />
           </label>
         </div>
-        {loading ? (
+        {loading && !data ? (
           <Loading variant="rows" />
         ) : error ? (
           <ResourceError error={error} retry={reload} />

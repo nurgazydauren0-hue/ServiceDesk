@@ -1,0 +1,117 @@
+/* Kanban board on the tickets page. */
+.view-toggle {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--field-border, #e0e6ed);
+  border-radius: 10px;
+  background: var(--surface-subtle);
+}
+.view-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.view-toggle button[aria-pressed='true'] {
+  background: var(--surface, #fff);
+  color: var(--accent-text, var(--accent));
+  box-shadow: 0 1px 3px #162a3f1f;
+}
+.view-toggle button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.board { padding: 4px 0 18px; }
+.board-hint { margin: 0; padding: 0 20px 12px; font-size: 12px; color: var(--muted); }
+.board .notice { margin: 0 20px 12px; }
+.board-scroll { position: relative; overflow-x: auto; padding: 0 20px 6px; }
+.board-columns {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(230px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.board-column {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 220px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-subtle);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.board-column.is-over { border-color: var(--accent); background: var(--accent-soft, #edf3ff); }
+.board-column header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 8px;
+}
+.board-column header i { width: 8px; height: 8px; border-radius: 50%; background: var(--col, #8792a2); }
+.board-column header h2 { flex: 1; margin: 0; font-size: 13px; font-weight: 400; color: var(--navy); }
+.status-col-new { --col: #5c8df6; }
+.status-col-in_progress { --col: #6e63d9; }
+.status-col-waiting { --col: #efad4f; }
+.status-col-resolved { --col: #3197d5; }
+.status-col-closed { --col: #e0525e; }
+.board-column ul {
+  list-style: none;
+  margin: 0;
+  padding: 4px 8px 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  max-height: 68vh;
+  overflow-y: auto;
+}
+.board-card {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  box-shadow: inset 3px 0 0 var(--row-priority, transparent);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+.board-card.is-movable { cursor: grab; }
+.board-card.is-movable:hover { transform: translateY(-1px); box-shadow: inset 3px 0 0 var(--row-priority, transparent), 0 6px 18px #162a3f14; }
+.board-card.is-dragging { opacity: 0.45; }
+.board-card.is-busy { opacity: 0.7; }
+.board-card-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.board-card-top .priority { margin-left: auto; white-space: nowrap; flex-shrink: 0; }
+.board-grip { color: var(--muted); flex-shrink: 0; }
+.board-card-title { color: var(--navy); font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+.board-card-title:hover { color: var(--accent); }
+.board-card-category { font-size: 11px; color: var(--muted); }
+.board-card-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+.board-card-bottom .user-cell { display: flex; flex: 1; min-width: 0; overflow: hidden; }
+.board-card-bottom .user-cell > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board .board-card-bottom select {
+  flex: 0 0 auto;
+  width: 104px;
+  min-width: 0;
+  max-width: 104px;
+  height: 30px;
+  min-height: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--field-border, #e0e6ed);
+  border-radius: 7px;
+  background: var(--surface, #fff);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+}
+.board-empty { padding: 18px 6px; text-align: center; font-size: 12px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) {
+  .board-card, .board-column { transition: none; }
+  .board-card.is-movable:hover { transform: none; }
+}
