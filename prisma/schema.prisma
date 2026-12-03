@@ -42,17 +42,18 @@ enum SupportRequestStatus {
 }
 
 model User {
-  id              String           @id @default(cuid())
-  name            String           @db.VarChar(100)
-  email           String           @unique @db.VarChar(254)
+  id              String              @id @default(cuid())
+  name            String              @db.VarChar(100)
+  email           String              @unique @db.VarChar(254)
   passwordHash    String
-  role            Role             @default(EMPLOYEE)
-  createdAt       DateTime         @default(now())
-  createdTickets  Ticket[]         @relation("TicketCreator")
-  assignedTickets Ticket[]         @relation("TicketAssignee")
+  role            Role                @default(EMPLOYEE)
+  createdAt       DateTime            @default(now())
+  createdTickets  Ticket[]            @relation("TicketCreator")
+  assignedTickets Ticket[]            @relation("TicketAssignee")
   comments        Comment[]
-  supportRequests SupportRequest[] @relation("SupportRequestAuthor")
-  handledRequests SupportRequest[] @relation("SupportRequestHandler")
+  supportRequests SupportRequest[]    @relation("SupportRequestAuthor")
+  joinedTickets   TicketParticipant[]
+  handledRequests SupportRequest[]    @relation("SupportRequestHandler")
 }
 
 model Category {
@@ -62,23 +63,24 @@ model Category {
 }
 
 model Ticket {
-  id              Int              @id @default(autoincrement())
-  sourceKey       String?          @unique
-  title           String           @db.VarChar(160)
-  description     String           @db.Text
-  status          TicketStatus     @default(NEW)
-  priority        Priority         @default(MEDIUM)
+  id              Int                 @id @default(autoincrement())
+  sourceKey       String?             @unique
+  title           String              @db.VarChar(160)
+  description     String              @db.Text
+  status          TicketStatus        @default(NEW)
+  priority        Priority            @default(MEDIUM)
   categoryId      String
   createdById     String
   assignedToId    String?
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
   resolvedAt      DateTime?
-  category        Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  createdBy       User             @relation("TicketCreator", fields: [createdById], references: [id], onDelete: Restrict)
-  assignedTo      User?            @relation("TicketAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  category        Category            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdBy       User                @relation("TicketCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  assignedTo      User?               @relation("TicketAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
   comments        Comment[]
   supportRequests SupportRequest[]
+  participants    TicketParticipant[]
 
   @@index([createdById, createdAt])
   @@index([assignedToId, status])
@@ -97,6 +99,19 @@ model Comment {
 
   @@index([ticketId, createdAt])
   @@index([authorId])
+}
+
+// Colleagues who joined a ticket because they have the same problem
+// ("У меня тоже"). Many-to-many between User and Ticket.
+model TicketParticipant {
+  ticketId Int
+  userId   String
+  joinedAt DateTime @default(now())
+  ticket   Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([ticketId, userId])
+  @@index([userId, joinedAt])
 }
 
 model SupportRequest {

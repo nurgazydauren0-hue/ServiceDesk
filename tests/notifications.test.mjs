@@ -115,8 +115,8 @@ test('загрузка ленты делает три ограниченных �
     });
     assert.equal(calls.length, 3);
     const scope = user.role === 'ADMIN' ? {} : user.role === 'AGENT'
-      ? { OR: [{ assignedToId: user.id }, { createdById: user.id }] }
-      : { createdById: user.id };
+      ? { OR: [{ assignedToId: user.id }, { createdById: user.id }, { participants: { some: { userId: user.id } } }] }
+      : { OR: [{ createdById: user.id }, { participants: { some: { userId: user.id } } }] };
     for (const [, query] of calls) {
       assert.equal(query.take, 40);
       assert.equal('include' in query, false);
@@ -245,8 +245,8 @@ test('все запросы архива ограничены ролью, а н�
     await getNotificationPage(user, { page: 2, db, now });
     assert.equal(calls.length, 3);
     const scope = user.role === 'ADMIN' ? {} : user.role === 'AGENT'
-      ? { OR: [{ assignedToId: user.id }, { createdById: user.id }] }
-      : { createdById: user.id };
+      ? { OR: [{ assignedToId: user.id }, { createdById: user.id }, { participants: { some: { userId: user.id } } }] }
+      : { OR: [{ createdById: user.id }, { participants: { some: { userId: user.id } } }] };
     assert.deepEqual(calls[0][1].where.AND[0], scope);
     assert.deepEqual(calls[1][1].where.AND[0], scope);
     assert.deepEqual(calls[2][1].where.AND[0], { ticket: { is: scope } });

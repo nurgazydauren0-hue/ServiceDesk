@@ -10,7 +10,7 @@ const query = (user, values = {}) => buildTicketQuery(user, new URLSearchParams(
 test('избранные ID ограничивают доступную область до подсчёта и пагинации', () => {
   const result = query(agent, { favoriteIds: '42,43,42', page: '2', pageSize: '1' });
   assert.deepEqual(result.findMany.where.AND[0], {
-    OR: [{ assignedToId: agent.id }, { createdById: agent.id }],
+    OR: [{ assignedToId: agent.id }, { createdById: agent.id }, { participants: { some: { userId: agent.id } } }],
   });
   assert.deepEqual(result.findMany.where.AND.at(-1), { id: { in: [42, 43] } });
   assert.equal(result.count.where, result.findMany.where);
@@ -64,8 +64,8 @@ test('права, свои заявки и фильтры столбцов од�
       status: 'CLOSED', statusGroup: 'resolved', q: ' #42 ',
     });
     const scope = user.role === 'ADMIN' ? {} : user.role === 'AGENT'
-      ? { OR: [{ assignedToId: user.id }, { createdById: user.id }] }
-      : { createdById: user.id };
+      ? { OR: [{ assignedToId: user.id }, { createdById: user.id }, { participants: { some: { userId: user.id } } }] }
+      : { OR: [{ createdById: user.id }, { participants: { some: { userId: user.id } } }] };
     assert.deepEqual(findMany.where.AND, [
       scope,
       { createdById: user.id },
@@ -87,12 +87,12 @@ test('права, свои заявки и фильтры столбцов од�
 test('группа решённых не ослабляет точный статус и не подменяет область доступа', () => {
   const resolved = query(employee, { statusGroup: 'resolved' }).findMany.where;
   assert.deepEqual(resolved, { AND: [
-    { createdById: employee.id }, { status: { in: ['RESOLVED', 'CLOSED'] } },
+    { OR: [{ createdById: employee.id }, { participants: { some: { userId: employee.id } } }] }, { status: { in: ['RESOLVED', 'CLOSED'] } },
   ] });
   const contradictory = query(agent, { status: 'NEW', statusGroup: 'resolved' }).findMany.where;
   assert.ok(contradictory.AND.some((condition) => condition.status === 'NEW'));
   assert.ok(contradictory.AND.some((condition) => condition.status?.in?.includes('RESOLVED')));
-  assert.deepEqual(contradictory.AND[0], { OR: [{ assignedToId: agent.id }, { createdById: agent.id }] });
+  assert.deepEqual(contradictory.AND[0], { OR: [{ assignedToId: agent.id }, { createdById: agent.id }, { participants: { some: { userId: agent.id } } }] });
 });
 
 test('выбранный исполнитель сужает доступные заявки вместе с ролью до подсчёта и пагинации', () => {
@@ -102,8 +102,8 @@ test('выбранный исполнитель сужает доступные 
       page: '3', pageSize: '5',
     });
     const scope = user.role === 'ADMIN' ? {} : user.role === 'AGENT'
-      ? { OR: [{ assignedToId: user.id }, { createdById: user.id }] }
-      : { createdById: user.id };
+      ? { OR: [{ assignedToId: user.id }, { createdById: user.id }, { participants: { some: { userId: user.id } } }] }
+      : { OR: [{ createdById: user.id }, { participants: { some: { userId: user.id } } }] };
     assert.deepEqual(findMany.where.AND, [
       scope,
       { status: 'IN_PROGRESS' },
@@ -134,7 +134,7 @@ test('схема отклоняет неизвестные поля сортир
 test('группа открытых и фильтр «без исполнителя» сужают область доступа до подсчёта', () => {
   const result = query(agent, { statusGroup: 'open', assignedToId: 'none' });
   assert.deepEqual(result.findMany.where.AND, [
-    { OR: [{ assignedToId: agent.id }, { createdById: agent.id }] },
+    { OR: [{ assignedToId: agent.id }, { createdById: agent.id }, { participants: { some: { userId: agent.id } } }] },
     { status: { in: ['NEW', 'IN_PROGRESS', 'WAITING'] } },
     { assignedToId: null },
   ]);

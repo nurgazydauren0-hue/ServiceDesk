@@ -881,6 +881,49 @@ test(
     );
 
     await t.test(
+      'коллега присоединяется к общей проблеме: читает и пишет, но не меняет; профиль и отчёт это видят',
+      async () => {
+        const created = await employee.client.json('/api/tickets', 'POST', {
+          title: `Общая проблема ${marker}`,
+          description: 'У всего отдела не работает принтер на этаже.',
+          categoryId: category.id,
+        });
+        assert.equal(created.response.status, 201, created.text);
+        const sharedId = created.body.ticket.id;
+        const path = `/api/tickets/${sharedId}`;
+        // Before joining: listed by title only, not readable.
+        const list = await stranger.client.request(`/api/tickets/shared?q=${encodeURIComponent(marker)}`);
+        const item = list.body.tickets.find((ticket) => ticket.id === sharedId);
+        assert.ok(item, list.text);
+        assert.equal('description' in item, false);
+        assert.equal('createdBy' in item, false);
+        assert.equal((await stranger.client.request(path)).response.status, 404);
+        // Own ticket cannot be joined; a stranger can, once.
+        assert.equal((await employee.client.json(`${path}/participants`, 'POST')).response.status, 409);
+        assert.equal((await stranger.client.json(`${path}/participants`, 'POST')).response.status, 201);
+        assert.equal((await stranger.client.json(`${path}/participants`, 'POST')).response.status, 409);
+        const read = await stranger.client.request(path);
+        assert.equal(read.response.status, 200, read.text);
+        assert.deepEqual(read.body.ticket.participants.map((row) => row.userId), [stranger.id]);
+        assert.equal((await stranger.client.json(`${path}/comments`, 'POST', { content: 'У меня тоже не печатает' })).response.status, 201);
+        assert.equal((await stranger.client.json(path, 'PATCH', { title: 'Чужое название' })).response.status, 403);
+        assert.equal((await stranger.client.request(path, { method: 'DELETE' })).response.status, 403);
+        // It shows up in the participant's own list, profile and the admin report.
+        const mine = await stranger.client.request(`/api/tickets?q=${encodeURIComponent(marker)}`);
+        assert.ok(mine.body.tickets.some((ticket) => ticket.id === sharedId));
+        const profile = await stranger.client.request('/api/profile/overview');
+        assert.equal(profile.body.stats.joined, 1);
+        assert.ok(profile.body.joinedTickets.some((ticket) => ticket.id === sharedId));
+        const reports = await admin.client.request('/api/reports');
+        assert.equal(reports.body.people.find((person) => person.id === stranger.id).joined, 1);
+        // Leaving removes access again.
+        assert.equal((await stranger.client.request(`${path}/participants`, { method: 'DELETE' })).response.status, 204);
+        assert.equal((await stranger.client.request(path)).response.status, 404);
+        assert.equal((await admin.client.request(path, { method: 'DELETE' })).response.status, 204);
+      },
+    );
+
+    await t.test(
       'администратор сбрасывает пароль сотрудника; остальным и себе нельзя',
       async () => {
         const path = `/api/team/${employee.id}/password`;

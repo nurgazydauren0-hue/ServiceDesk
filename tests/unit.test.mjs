@@ -250,11 +250,23 @@ test('политика чтения изолирует сотрудника, и�
   assert.equal(canReadTicket(otherAgent, assigned), false);
   assert.throws(() => assertTicketAccess(stranger, assigned), isStatus(404));
   assert.throws(() => assertTicketAccess(admin, null), isStatus(404));
-  assert.deepEqual(ticketScope(employee), { createdById: employee.id });
+  assert.deepEqual(ticketScope(employee), {
+    OR: [{ createdById: employee.id }, { participants: { some: { userId: employee.id } } }],
+  });
   assert.deepEqual(ticketScope(agent), {
-    OR: [{ assignedToId: agent.id }, { createdById: agent.id }],
+    OR: [{ assignedToId: agent.id }, { createdById: agent.id }, { participants: { some: { userId: agent.id } } }],
   });
   assert.deepEqual(ticketScope(admin), {});
+});
+
+test('присоединившийся коллега читает заявку, но не меняет её', () => {
+  const joined = { ...ticket, participants: [{ userId: stranger.id }] };
+  assert.ok(canReadTicket(stranger, joined));
+  assert.equal(canEditTicket(stranger, joined), false);
+  assert.equal(canDeleteTicket(stranger, joined), false);
+  assert.equal(canManageTicket(stranger, joined), false);
+  // Somebody else's participation row grants nothing.
+  assert.equal(canReadTicket(stranger, { ...ticket, participants: [{ userId: 'other' }] }), false);
 });
 
 test('автор редактирует только новую неназначенную заявку; управление доступно назначенному исполнителю', () => {
