@@ -1,0 +1,71 @@
+/* Profile: statistics, own and joined tickets, colleagues' shared problems. */
+.profile-activity { display: grid; gap: 18px; margin-top: 18px; }
+.pa-panel { padding-bottom: 6px; }
+.pa-panel .panel-heading h2 { display: flex; align-items: center; gap: 7px; }
+.pa-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  padding: 0 22px 18px;
+}
+.pa-stat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface-subtle);
+}
+.pa-stat > span:last-child { display: grid; min-width: 0; }
+.pa-stat strong { font-size: 22px; font-weight: 400; line-height: 1.15; color: var(--navy); }
+.pa-stat span span { font-size: 12px; color: var(--muted); }
+.pa-stat-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+}
+.pa-stat.tone-blue .pa-stat-icon { color: #356be8; background: #edf3ff; }
+.pa-stat.tone-amber .pa-stat-icon { color: #c48a2c; background: #fdf3e3; }
+.pa-stat.tone-green .pa-stat-icon { color: #3f8f6c; background: #e9f6f0; }
+.pa-stat.tone-purple .pa-stat-icon { color: #7c67c6; background: #f1edfc; }
+html[data-theme='dark'] .pa-stat.tone-blue .pa-stat-icon { color: #8fb8ff; background: #1c3150; }
+html[data-theme='dark'] .pa-stat.tone-amber .pa-stat-icon { color: #e9bd6f; background: #352a19; }
+html[data-theme='dark'] .pa-stat.tone-green .pa-stat-icon { color: #7fcfa9; background: #18332a; }
+html[data-theme='dark'] .pa-stat.tone-purple .pa-stat-icon { color: #b5a6f0; background: #2a2545; }
+
+.pa-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.pa-list { list-style: none; margin: 0; padding: 0 18px 12px; display: grid; }
+.pa-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 11px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.pa-row:last-child { border-bottom: 0; }
+.pa-row-title { display: flex; gap: 8px; align-items: baseline; min-width: 0; color: var(--navy); font-size: 13px; }
+.pa-row-title > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a.pa-row-title:hover { color: var(--accent); }
+.pa-row-meta { grid-column: 1; font-size: 11px; color: var(--muted); }
+.pa-row-badges { grid-column: 2; grid-row: 1 / span 2; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.pa-empty { margin: 0; padding: 4px 22px 18px; font-size: 13px; color: var(--muted); }
+.pa-error { margin: 0; color: #d4505c; font-size: 13px; }
+.pa-note { margin: 0; padding: 0 22px 14px; font-size: 11px; color: var(--muted); }
+.pa-search { min-width: 240px; }
+
+@media (max-width: 1000px) {
+  .pa-columns { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .pa-row { grid-template-columns: minmax(0, 1fr); }
+  .pa-row-badges { grid-column: 1; grid-row: auto; justify-content: flex-start; }
+  .pa-search { min-width: 0; width: 100%; }
+}
+
+/* Ticket card: participants list */
+.ticket-participants { display: grid; gap: 8px; justify-items: start; }

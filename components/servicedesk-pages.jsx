@@ -1788,6 +1788,18 @@ export function TicketDetailPage({ id, created = false }) {
       setBusy(false);
     }
   }
+  async function leaveTicket() {
+    setBusy(true);
+    setFailure('');
+    try {
+      await request(`/api/tickets/${id}/participants`, { method: 'DELETE' });
+      // Without participation the ticket is no longer visible: back to the profile.
+      router.push('/profile');
+    } catch (error) {
+      setFailure(error.message);
+      setBusy(false);
+    }
+  }
   async function remove() {
     setBusy(true);
     setFailure('');
@@ -2048,6 +2060,22 @@ export function TicketDetailPage({ id, created = false }) {
               <dt>{t('Автор заявки')}</dt>
               <dd>
                 <UserName user={ticket.createdBy} />
+              </dd>
+            </div>
+            {/* Colleagues who joined with the same problem ("У меня тоже"). */}
+            <div>
+              <dt>{t('Также у них')}</dt>
+              <dd className="ticket-participants">
+                {ticket.participants?.length ? (
+                  ticket.participants.map((entry) => <UserName key={entry.userId} user={entry.user} />)
+                ) : (
+                  <span className="muted">{t('Никто не присоединился')}</span>
+                )}
+                {ticket.participants?.some((entry) => entry.userId === user.id) && (
+                  <button type="button" className="button secondary small" disabled={busy} onClick={leaveTicket}>
+                    {t('Выйти из заявки')}
+                  </button>
+                )}
               </dd>
             </div>
             <div>
@@ -2572,6 +2600,50 @@ function AgentPerformance({ agents = [] }) {
   );
 }
 
+/** Per-person report: what each account created, joined and resolved. */
+function PeopleReport({ people = [] }) {
+  const { t, locale } = useLanguage();
+  const n = (value) => Number(value || 0).toLocaleString(locale);
+  return people.length ? (
+    <div className="table-scroll">
+      <table className="team-table agent-table">
+        <thead>
+          <tr>
+            <th>{t('Пользователь')}</th>
+            <th>{t('Создал')}</th>
+            <th>{t('Открыто')}</th>
+            <th>{t('Решено')}</th>
+            <th>{t('Присоединился')}</th>
+            <th>{t('Решил как исполнитель')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {people.map((person) => (
+            <tr key={person.id}>
+              <td>
+                <div className="team-user">
+                  <span className="avatar" {...avatarProps(person)}>{initials(person.name)}</span>
+                  <div>
+                    <strong>{person.name}</strong>
+                    <span>{t(roleLabels[person.role])}</span>
+                  </div>
+                </div>
+              </td>
+              <td>{n(person.created)}</td>
+              <td><span className="count-pill">{n(person.open)}</span></td>
+              <td>{n(person.resolved)}</td>
+              <td>{n(person.joined)}</td>
+              <td>{n(person.resolvedAsAssignee)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ) : (
+    <Empty title="Пользователей пока нет" text="Добавьте сотрудников на странице «Сотрудники»." action={false} />
+  );
+}
+
 export function ReportsPage() {
   const { t, locale } = useLanguage();
   const { data, loading, error, reload } = useResource('/api/reports');
@@ -2621,6 +2693,15 @@ export function ReportsPage() {
               <AgentPerformance agents={data.agents} />
             </section>
           </div>
+          <section className="panel">
+            <div className="panel-heading">
+              <div>
+                <h2>{t('По людям')}</h2>
+                <p>{t('Сколько заявок каждый создал, к скольким присоединился и сколько решил')}</p>
+              </div>
+            </div>
+            <PeopleReport people={data.people} />
+          </section>
           <div className="dashboard-charts">
             <section className="panel">
               <div className="panel-heading">

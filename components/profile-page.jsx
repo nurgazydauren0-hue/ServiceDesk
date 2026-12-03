@@ -19,6 +19,7 @@ import { useLanguage } from './language-provider';
 import { avatarProps, initials, roleLabels, useCurrentUser } from './servicedesk-shell';
 import { formatDate } from '../lib/date-format.js';
 import { showToast } from './toaster';
+import ProfileActivity from './profile-activity';
 import './profile-page.css';
 
 function joinedAt(value, locale) {
@@ -240,6 +241,7 @@ export default function ProfilePage() {
           </section>
         </div>
       </div>
+      <ProfileActivity />
     </>
   );
 }
