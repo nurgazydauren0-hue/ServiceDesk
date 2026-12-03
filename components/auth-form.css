@@ -11,10 +11,10 @@
 /* Decorative workspace preview on the sign-in side panel. */
 .auth-preview {
   position: absolute;
-  right: 9%;
-  bottom: 92px;
+  right: 5%;
+  bottom: 70px;
   z-index: 1;
-  width: 250px;
+  width: 230px;
   pointer-events: none;
 }
 .auth-preview-card {
@@ -63,6 +63,6 @@
 html[data-theme='dark'] .auth-preview-card { background: #1c2a3ee8; border-color: #2d3c50; }
 html[data-theme='dark'] .auth-preview-card strong { color: #dce6f2; }
 /* Only where the side panel has room next to the text. */
-@media (max-width: 1180px), (max-height: 760px) {
+@media (max-width: 1360px), (max-height: 760px) {
   .auth-preview { display: none; }
 }
