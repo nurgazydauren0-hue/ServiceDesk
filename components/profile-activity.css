@@ -1,4 +1,26 @@
-/* Profile: statistics, own and joined tickets, colleagues' shared problems. */
+/* Profile: header card, statistics, own and joined tickets. */
+.profile-hero {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 24px 26px;
+}
+.profile-hero .profile-avatar { margin: 0; flex-shrink: 0; }
+.profile-hero-text { display: grid; justify-items: start; gap: 2px; min-width: 0; flex: 1; }
+.profile-hero-text h2 { font-size: 20px; font-weight: 500; color: var(--navy); overflow-wrap: anywhere; }
+.profile-hero-text .role-badge { margin-top: 6px; font-size: 11px; }
+.profile-hero-text p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.profile-hero-text p > span { display: inline-flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.profile-hero-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.pa-person-link { color: var(--accent); }
+.pa-person-link:hover { text-decoration: underline; }
 .profile-activity { display: grid; gap: 18px; margin-top: 18px; }
 .pa-panel { padding-bottom: 6px; }
 .pa-panel .panel-heading h2 { display: flex; align-items: center; gap: 7px; }
@@ -56,15 +78,16 @@ a.pa-row-title:hover { color: var(--accent); }
 .pa-empty { margin: 0; padding: 4px 22px 18px; font-size: 13px; color: var(--muted); }
 .pa-error { margin: 0; color: #d4505c; font-size: 13px; }
 .pa-note { margin: 0; padding: 0 22px 14px; font-size: 11px; color: var(--muted); }
-.pa-search { min-width: 240px; }
 
 @media (max-width: 1000px) {
   .pa-columns { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
+  .profile-hero { flex-wrap: wrap; gap: 16px; padding: 20px 18px; }
+  .profile-hero .profile-avatar { width: 64px; height: 64px; font-size: 20px; border-width: 4px; }
+  .profile-hero-actions { width: 100%; justify-content: flex-start; }
   .pa-row { grid-template-columns: minmax(0, 1fr); }
   .pa-row-badges { grid-column: 1; grid-row: auto; justify-content: flex-start; }
-  .pa-search { min-width: 0; width: 100%; }
 }
 
 /* Ticket card: participants list */

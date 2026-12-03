@@ -4,6 +4,7 @@ import { Check, Languages, Moon, Palette, Sun } from 'lucide-react';
 import { LanguageSwitcher, useLanguage } from './language-provider';
 import { useTheme } from './theme-provider';
 import { WorkspacePreferencesSettings } from './workspace-preferences';
+import AccountSettings from './account-settings';
 
 const themes = [
   { value: 'light', label: 'Светлая', description: 'Чистый светлый фон и мягкие оттенки.', Icon: Sun },
@@ -20,9 +21,11 @@ export default function SettingsPage() {
         <div>
           <p className="eyebrow">{t('ВАШЕ РАБОЧЕЕ ПРОСТРАНСТВО')}</p>
           <h1>{t('Настройки')}</h1>
-          <p>{t('Сделайте ServiceDesk удобным для себя.')}</p>
+          <p>{t('Ваши личные данные, безопасность и внешний вид ServiceDesk.')}</p>
         </div>
       </div>
+
+      <AccountSettings />
 
       <section className="panel theme-settings language-settings" aria-labelledby="language-title">
         <div className="theme-settings-heading">

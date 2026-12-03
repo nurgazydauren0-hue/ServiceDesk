@@ -896,12 +896,32 @@ test(
         const item = list.body.tickets.find((ticket) => ticket.id === sharedId);
         assert.ok(item, list.text);
         assert.equal('description' in item, false);
-        assert.equal('createdBy' in item, false);
+        assert.deepEqual(Object.keys(item.author).sort(), ['id', 'name', 'role']);
+        assert.equal(item.author.id, employee.id);
+        assert.equal(item.joined, false);
         assert.equal((await stranger.client.request(path)).response.status, 404);
+        // The author's profile: no email for a colleague, the open problem is offered to join.
+        const person = await stranger.client.request(`/api/people/${employee.id}`);
+        assert.equal(person.response.status, 200, person.text);
+        assert.equal('email' in person.body.person, false);
+        assert.equal(person.body.self, false);
+        assert.ok(person.body.shared.some((ticket) => ticket.id === sharedId));
+        assert.equal(person.body.tickets.some((ticket) => ticket.id === sharedId), false);
+        assert.equal((await admin.client.request(`/api/people/${employee.id}`)).body.person.email, employee.email);
+        assert.equal((await stranger.client.request('/api/people/no-such-user')).response.status, 404);
         // Own ticket cannot be joined; a stranger can, once.
         assert.equal((await employee.client.json(`${path}/participants`, 'POST')).response.status, 409);
         assert.equal((await stranger.client.json(`${path}/participants`, 'POST')).response.status, 201);
         assert.equal((await stranger.client.json(`${path}/participants`, 'POST')).response.status, 409);
+        // Joined tickets stay in "Общие проблемы", marked, with the participant's name.
+        const joinedList = await stranger.client.request(`/api/tickets/shared?filter=joined&q=${encodeURIComponent(marker)}`);
+        const joinedItem = joinedList.body.tickets.find((ticket) => ticket.id === sharedId);
+        assert.ok(joinedItem, joinedList.text);
+        assert.equal(joinedItem.joined, true);
+        assert.equal(joinedItem.participantCount, 1);
+        assert.deepEqual(joinedItem.participants.map((row) => row.id), [stranger.id]);
+        assert.ok(joinedList.body.tickets.every((ticket) => ticket.joined));
+        assert.ok((await stranger.client.request(`/api/people/${employee.id}`)).body.tickets.some((ticket) => ticket.id === sharedId));
         const read = await stranger.client.request(path);
         assert.equal(read.response.status, 200, read.text);
         assert.deepEqual(read.body.ticket.participants.map((row) => row.userId), [stranger.id]);

@@ -1,0 +1,81 @@
+/* "Общие проблемы": colleagues' open tickets, who joined, author links. */
+.shared-panel { padding-bottom: 6px; }
+.shared-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 22px 14px;
+}
+.shared-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.shared-tabs button {
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.shared-tabs button:hover { color: var(--accent); }
+.shared-tabs button[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft, #edf3ff); color: var(--accent); }
+.shared-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.shared-search { min-width: 260px; }
+.shared-count { margin: 0; padding: 0 22px 6px; font-size: 11px; color: var(--muted); }
+.shared-error { padding: 0 22px 10px; }
+.shared-empty { padding-top: 8px; }
+
+.shared-list { list-style: none; margin: 0; padding: 0 18px 12px; display: grid; }
+.shared-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.shared-row:last-child { border-bottom: 0; }
+.shared-row.is-joined { box-shadow: inset 3px 0 0 #3f8f6c; padding-left: 14px; }
+.shared-main { display: grid; gap: 5px; min-width: 0; }
+.shared-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; color: var(--navy); font-size: 14px; }
+.shared-title > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shared-title > svg { flex-shrink: 0; align-self: center; color: var(--muted); }
+a.shared-title:hover,
+a.shared-title:hover > svg { color: var(--accent); }
+.shared-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
+.shared-author { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.shared-people,
+.shared-nobody { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
+.shared-people a { color: var(--accent); }
+.shared-people a:hover { text-decoration: underline; }
+.shared-people strong { font-weight: 500; color: #3f8f6c; }
+.shared-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.shared-joined-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 99px;
+  background: #e9f6f0;
+  color: #2f7a59;
+  font-size: 11px;
+  white-space: nowrap;
+}
+html[data-theme='dark'] .shared-joined-badge { background: #18332a; color: #7fcfa9; }
+html[data-theme='dark'] .shared-people strong { color: #7fcfa9; }
+html[data-theme='dark'] .shared-row.is-joined { box-shadow: inset 3px 0 0 #7fcfa9; }
+
+/* Name with a small avatar that opens the person's profile. */
+.person-link { display: inline-flex; align-items: center; gap: 5px; color: var(--accent); }
+.person-link .mini-avatar { width: 18px; height: 18px; font-size: 8px; }
+.person-link:hover > span:last-child { text-decoration: underline; }
+
+@media (max-width: 760px) {
+  .shared-row { grid-template-columns: minmax(0, 1fr); }
+  .shared-actions { justify-content: flex-start; }
+  .shared-search { min-width: 0; width: 100%; }
+  .shared-toolbar { padding: 16px 16px 12px; }
+  .shared-list { padding: 0 12px 10px; }
+}

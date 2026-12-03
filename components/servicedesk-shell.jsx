@@ -46,6 +46,7 @@ const navigation = [
   { href: '/', label: 'Обзор', kind: 'dashboard' },
   { href: '/tickets', label: 'Заявки', kind: 'tickets' },
   { href: '/tickets/new', label: 'Создать заявку', kind: 'create' },
+  { href: '/shared', label: 'Общие проблемы', kind: 'shared' },
   { href: '/team', label: 'Сотрудники', kind: 'team', admin: true },
   { href: '/categories', label: 'Категории', kind: 'categories', admin: true },
   { href: '/reports', label: 'Отчёты', kind: 'reports', admin: true },
@@ -89,7 +90,11 @@ export default function ServiceDeskShell({ user: initialUser, children }) {
   ].find((entry) => entry.href === pathname);
   const title =
     item?.label ||
-    (pathname.startsWith('/tickets/') ? 'Детали заявки' : 'ServiceDesk');
+    (pathname.startsWith('/tickets/')
+      ? 'Детали заявки'
+      : pathname.startsWith('/people/')
+        ? 'Профиль сотрудника'
+        : 'ServiceDesk');
   function cancelSignOut() {
     setConfirmSignOut(false);
     window.requestAnimationFrame(() => avatarTriggerRef.current?.focus());

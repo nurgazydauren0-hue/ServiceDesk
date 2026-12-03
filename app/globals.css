@@ -1253,6 +1253,16 @@ td:last-child {
   font-size: 10px;
   white-space: nowrap;
 }
+/* Names that open a person's profile (/people/[id]). */
+a.user-link { color: inherit; border-radius: 6px; }
+a.user-link > span:last-child { text-decoration: underline dotted transparent; text-underline-offset: 3px; transition: color 0.15s ease, text-decoration-color 0.15s ease; }
+a.user-link:hover > span:last-child,
+a.user-link:focus-visible > span:last-child { color: var(--accent); text-decoration-color: currentColor; }
+a.team-user { color: inherit; }
+a.team-user:hover strong,
+a.team-user:focus-visible strong { color: var(--accent); }
+.detail-author-link { color: var(--accent); }
+.detail-author-link:hover { text-decoration: underline; }
 .mini-avatar {
   height: 22px;
   width: 22px;

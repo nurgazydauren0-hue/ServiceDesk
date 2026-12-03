@@ -1,17 +1,18 @@
 'use client';
 
-// Profile: the person's own statistics and tickets, tickets they joined, and
-// colleagues' open problems they can join with "У меня тоже".
-import { useEffect, useState } from 'react';
+// Profile: the person's header card, statistics, own tickets and the tickets
+// they joined. The same pieces build a colleague's profile (/people/[id]).
+import { useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
+  CalendarDays,
   CheckCheck,
   CircleCheck,
-  Hand,
   Inbox,
   LogOut,
-  Search,
+  Mail,
+  ShieldCheck,
   Star,
   Ticket,
   Timer,
@@ -19,13 +20,13 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useLanguage } from './language-provider';
-import { useCurrentUser } from './servicedesk-shell';
+import { avatarProps, initials, roleLabels } from './servicedesk-shell';
 import { Loading, Priority, ResourceError, Status, categoryLabel, request, useResource } from './servicedesk-pages';
 import { showToast } from './toaster';
 import { formatDate } from '../lib/date-format.js';
 import './profile-activity.css';
 
-const ticketCode = (id) => `SD-${String(id).padStart(4, '0')}`;
+export const ticketCode = (id) => `SD-${String(id).padStart(4, '0')}`;
 
 function hoursLabel(hours, t) {
   if (hours === null || hours === undefined) return '—';
@@ -34,7 +35,7 @@ function hoursLabel(hours, t) {
   return t('{value} дн.', { value: Math.round(hours / 24) });
 }
 
-function Stat({ icon: Icon, value, label, tone = 'blue' }) {
+export function Stat({ icon: Icon, value, label, tone = 'blue' }) {
   return (
     <div className={`pa-stat tone-${tone}`}>
       <span className="pa-stat-icon"><Icon size={18} /></span>
@@ -46,7 +47,7 @@ function Stat({ icon: Icon, value, label, tone = 'blue' }) {
   );
 }
 
-function TicketRow({ ticket, action }) {
+export function TicketRow({ ticket, action, showAuthor = false }) {
   const { t, locale } = useLanguage();
   return (
     <li className="pa-row">
@@ -56,6 +57,12 @@ function TicketRow({ ticket, action }) {
       </Link>
       <span className="pa-row-meta">
         {categoryLabel(ticket.category?.name, t)} · {formatDate(ticket.createdAt, locale)}
+        {showAuthor && ticket.createdBy && (
+          <>
+            {' · '}{t('автор')}{' '}
+            <Link href={`/people/${ticket.createdBy.id}`} className="pa-person-link">{ticket.createdBy.name}</Link>
+          </>
+        )}
       </span>
       <span className="pa-row-badges">
         <Priority value={ticket.priority} />
@@ -66,34 +73,61 @@ function TicketRow({ ticket, action }) {
   );
 }
 
-export default function ProfileActivity() {
+/** Header card: avatar, name, role, email (when visible) and joining date. */
+export function ProfileHero({ person, actions }) {
   const { t, locale } = useLanguage();
-  const user = useCurrentUser();
+  return (
+    <section className="panel profile-hero">
+      <span className="profile-avatar" {...avatarProps(person)}>{initials(person.name)}</span>
+      <div className="profile-hero-text">
+        <h2>{person.name}</h2>
+        <span className="role-badge"><ShieldCheck size={14} /> {t(roleLabels[person.role])}</span>
+        <p>
+          {person.email && <span><Mail size={14} /> {person.email}</span>}
+          <span><CalendarDays size={14} /> {t('В команде с {date}', { date: formatDate(person.createdAt, locale, true) })}</span>
+        </p>
+      </div>
+      {actions && <div className="profile-hero-actions">{actions}</div>}
+    </section>
+  );
+}
+
+/** Ticket statistics of a person; specialists and admins also get assignee numbers. */
+export function ProfileStats({ stats: s, own = true }) {
+  const { t, locale } = useLanguage();
+  const n = (value) => value.toLocaleString(locale);
+  return (
+    <div className="pa-stats">
+      <Stat icon={Ticket} value={n(s.created)} label={t('Создано заявок')} />
+      <Stat icon={Inbox} tone="amber" value={n(s.open)} label={t('Открыто сейчас')} />
+      <Stat icon={CheckCheck} tone="green" value={n(s.resolved)} label={t('Решено')} />
+      <Stat icon={Timer} tone="purple" value={hoursLabel(s.resolutionHours, t)} label={t('Среднее время решения')} />
+      <Stat icon={UsersRound} tone="blue" value={n(s.joined)} label={t('Присоединился к заявкам')} />
+      {s.assignedOpen !== undefined && (
+        <>
+          <Stat icon={Wrench} tone="amber" value={n(s.assignedOpen)} label={t(own ? 'Назначено мне, открыто' : 'Назначено, открыто')} />
+          <Stat icon={CircleCheck} tone="green" value={n(s.assignedResolved)} label={t(own ? 'Решено мной как исполнителем' : 'Решено как исполнитель')} />
+          <Stat
+            icon={Star}
+            tone="amber"
+            value={s.ratingCount
+              ? `${s.ratingAverage.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} / 5`
+              : '—'}
+            label={s.ratingCount
+              ? t(own ? 'Средняя оценка моих решений ({count})' : 'Средняя оценка решений ({count})', { count: n(s.ratingCount) })
+              : t(own ? 'Моих решений ещё не оценили' : 'Решения ещё не оценивали')}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
+export default function ProfileActivity() {
+  const { t } = useLanguage();
   const overview = useResource('/api/profile/overview');
-  const [search, setSearch] = useState('');
-  const [query, setQuery] = useState('');
-  useEffect(() => {
-    const timer = setTimeout(() => setQuery(search.trim()), 250);
-    return () => clearTimeout(timer);
-  }, [search]);
-  const shared = useResource(`/api/tickets/shared?${new URLSearchParams({ q: query })}`);
   const [busy, setBusy] = useState(null);
   const [failure, setFailure] = useState('');
-
-  async function join(ticket) {
-    setBusy(ticket.id);
-    setFailure('');
-    try {
-      await request(`/api/tickets/${ticket.id}/participants`, { method: 'POST' });
-      showToast(t('Вы присоединились к заявке {id}. Теперь вы видите переписку и получаете уведомления.', { id: ticketCode(ticket.id) }));
-      overview.reload();
-      shared.reload();
-    } catch (error) {
-      setFailure(error.message);
-    } finally {
-      setBusy(null);
-    }
-  }
 
   async function leave(ticket) {
     setBusy(ticket.id);
@@ -102,7 +136,6 @@ export default function ProfileActivity() {
       await request(`/api/tickets/${ticket.id}/participants`, { method: 'DELETE' });
       showToast(t('Вы вышли из заявки {id}.', { id: ticketCode(ticket.id) }));
       overview.reload();
-      shared.reload();
     } catch (error) {
       setFailure(error.message);
     } finally {
@@ -126,29 +159,7 @@ export default function ProfileActivity() {
         ) : overview.error ? (
           <ResourceError error={overview.error} retry={overview.reload} />
         ) : (
-          <div className="pa-stats">
-            <Stat icon={Ticket} value={s.created.toLocaleString(locale)} label={t('Создано заявок')} />
-            <Stat icon={Inbox} tone="amber" value={s.open.toLocaleString(locale)} label={t('Открыто сейчас')} />
-            <Stat icon={CheckCheck} tone="green" value={s.resolved.toLocaleString(locale)} label={t('Решено')} />
-            <Stat icon={Timer} tone="purple" value={hoursLabel(s.resolutionHours, t)} label={t('Среднее время решения')} />
-            <Stat icon={UsersRound} tone="blue" value={s.joined.toLocaleString(locale)} label={t('Присоединился к заявкам')} />
-            {s.assignedOpen !== undefined && (
-              <>
-                <Stat icon={Wrench} tone="amber" value={s.assignedOpen.toLocaleString(locale)} label={t('Назначено мне, открыто')} />
-                <Stat icon={CircleCheck} tone="green" value={s.assignedResolved.toLocaleString(locale)} label={t('Решено мной как исполнителем')} />
-                <Stat
-                  icon={Star}
-                  tone="amber"
-                  value={s.ratingCount
-                    ? `${s.ratingAverage.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} / 5`
-                    : '—'}
-                  label={s.ratingCount
-                    ? t('Средняя оценка моих решений ({count})', { count: s.ratingCount.toLocaleString(locale) })
-                    : t('Моих решений ещё не оценили')}
-                />
-              </>
-            )}
-          </div>
+          <ProfileStats stats={s} />
         )}
       </section>
 
@@ -177,6 +188,9 @@ export default function ProfileActivity() {
               <h2 id="pa-joined-title">{t('Я присоединился')}</h2>
               <p>{t('Заявки коллег с такой же проблемой, как у вас')}</p>
             </div>
+            <Link href="/shared" className="text-link">
+              {t('Общие проблемы')} <ArrowRight size={15} />
+            </Link>
           </div>
           {data?.joinedTickets?.length ? (
             <ul className="pa-list">
@@ -184,6 +198,7 @@ export default function ProfileActivity() {
                 <TicketRow
                   key={ticket.id}
                   ticket={ticket}
+                  showAuthor
                   action={(
                     <button type="button" className="button secondary small" disabled={busy === ticket.id} onClick={() => leave(ticket)}>
                       <LogOut size={14} /> {t('Выйти')}
@@ -193,59 +208,13 @@ export default function ProfileActivity() {
               ))}
             </ul>
           ) : !overview.loading && (
-            <p className="pa-empty">{t('Пока ни к одной заявке. Найдите общую проблему ниже.')}</p>
+            <p className="pa-empty">
+              {t('Пока ни к одной заявке.')}{' '}
+              <Link href="/shared" className="text-link">{t('Найти общую проблему')}</Link>
+            </p>
           )}
         </section>
       </div>
-
-      <section className="panel pa-panel" aria-labelledby="pa-shared-title">
-        <div className="panel-heading">
-          <div>
-            <h2 id="pa-shared-title"><Hand size={18} /> {t('Общие проблемы коллег')}</h2>
-            <p>{t('Открытые заявки других сотрудников. Если у вас то же самое — нажмите «У меня тоже», и вы будете видеть переписку и получать уведомления.')}</p>
-          </div>
-          <label className="search-field pa-search">
-            <Search size={17} />
-            <input
-              aria-label={t('Поиск общей проблемы')}
-              placeholder={t('Например, Wi-Fi или принтер')}
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </label>
-        </div>
-        {shared.loading && !shared.data ? (
-          <Loading variant="rows" />
-        ) : shared.error ? (
-          <ResourceError error={shared.error} retry={shared.reload} />
-        ) : shared.data.tickets.length ? (
-          <ul className="pa-list">
-            {shared.data.tickets.map((ticket) => (
-              <li key={ticket.id} className="pa-row">
-                <span className="pa-row-title">
-                  <span className="ticket-id">{ticketCode(ticket.id)}</span>
-                  <span>{ticket.title}</span>
-                </span>
-                <span className="pa-row-meta">
-                  {categoryLabel(ticket.category?.name, t)} · {formatDate(ticket.createdAt, locale)}
-                  {ticket.participants > 0 && ` · ${t('уже присоединились: {count}', { count: ticket.participants })}`}
-                </span>
-                <span className="pa-row-badges">
-                  <Status value={ticket.status} />
-                  <button type="button" className="button primary small" disabled={busy === ticket.id} onClick={() => join(ticket)}>
-                    <Hand size={14} /> {t('У меня тоже')}
-                  </button>
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="pa-empty">{t(query ? 'Ничего не найдено' : 'Открытых заявок коллег сейчас нет.')}</p>
-        )}
-        {user.role === 'ADMIN' && (
-          <p className="pa-note">{t('Администратор и так видит все заявки; присоединение нужно, чтобы получать уведомления как участник.')}</p>
-        )}
-      </section>
     </div>
   );
 }

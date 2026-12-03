@@ -176,6 +176,17 @@
   45% { transform: rotate(-9deg); }
 }
 
+:where(a, button):is(:hover, :focus-visible) .ani-shared .ani-hand {
+  animation: nav-hand-wave 0.9s ease-in-out infinite;
+  transform-box: view-box;
+  transform-origin: 12px 21px;
+}
+@keyframes nav-hand-wave {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-12deg); }
+  75% { transform: rotate(10deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animated-nav-icon,
   .animated-nav-icon * {

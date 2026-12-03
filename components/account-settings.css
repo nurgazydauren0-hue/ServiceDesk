@@ -1,3 +1,4 @@
+/* Settings → account: editing the name, the login email and security notes. */
 .profile-information .field > input[readonly] {
   cursor: default;
 }
@@ -32,3 +33,7 @@
     transform: none;
   }
 }
+
+/* Settings → account: same width as the other settings panels. */
+.account-settings { max-width: 820px; margin-bottom: 20px; }
+.account-settings .security-panel { margin-top: 20px; }

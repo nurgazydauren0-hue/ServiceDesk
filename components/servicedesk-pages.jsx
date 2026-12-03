@@ -367,8 +367,17 @@ export function Priority({ value }) {
     </span>
   );
 }
-export function UserName({ user }) {
+/** Avatar and name; with `link` the name opens the person's profile. */
+export function UserName({ user, link = false }) {
   const { t } = useLanguage();
+  if (user && link) {
+    return (
+      <Link className="user-cell user-link" href={`/people/${user.id}`} title={t('Открыть профиль')}>
+        <span className="mini-avatar" {...avatarProps(user)}>{initials(user.name)}</span>
+        <span>{user.name}</span>
+      </Link>
+    );
+  }
   return user ? (
     <span className="user-cell">
       <span className="mini-avatar" {...avatarProps(user)}>{initials(user.name)}</span>
@@ -534,7 +543,7 @@ function TicketTable({ tickets, compact = false, controls }) {
                 <Status value={ticket.status} />
               </td>
               <td>
-                <UserName user={ticket.assignedTo} />
+                <UserName user={ticket.assignedTo} link />
               </td>
               <td className="date-cell">{date(ticket.createdAt, locale)}</td>
               <td>
@@ -1796,8 +1805,9 @@ export function TicketDetailPage({ id, created = false }) {
     setFailure('');
     try {
       await request(`/api/tickets/${id}/participants`, { method: 'DELETE' });
-      // Without participation the ticket is no longer visible: back to the profile.
-      router.push('/profile');
+      // Without participation the ticket is no longer visible: back to "Общие проблемы",
+      // where it stays in the list and can be joined again.
+      router.push('/shared');
     } catch (error) {
       setFailure(error.message);
       setBusy(false);
@@ -1830,7 +1840,11 @@ export function TicketDetailPage({ id, created = false }) {
           <h1>{ticket.title}</h1>
           <p>
             {t('Создана {date}', { date: date(ticket.createdAt, locale, true) })} <span>·</span>{' '}
-            {ticket.createdBy?.name}
+            {ticket.createdBy && (
+              <Link href={`/people/${ticket.createdBy.id}`} className="detail-author-link" title={t('Открыть профиль')}>
+                {ticket.createdBy.name}
+              </Link>
+            )}
           </p>
         </div>
         <div className="heading-actions">
@@ -2056,7 +2070,7 @@ export function TicketDetailPage({ id, created = false }) {
                       ))}
                   </select>
                 ) : (
-                  <UserName user={ticket.assignedTo} />
+                  <UserName user={ticket.assignedTo} link />
                 )}
                 {team.error && user.role === 'ADMIN' && (
                   <small className="field-error">
@@ -2069,7 +2083,7 @@ export function TicketDetailPage({ id, created = false }) {
             <div>
               <dt>{t('Автор заявки')}</dt>
               <dd>
-                <UserName user={ticket.createdBy} />
+                <UserName user={ticket.createdBy} link />
               </dd>
             </div>
             {/* Colleagues who joined with the same problem ("У меня тоже"). */}
@@ -2077,7 +2091,7 @@ export function TicketDetailPage({ id, created = false }) {
               <dt>{t('Также у них')}</dt>
               <dd className="ticket-participants">
                 {ticket.participants?.length ? (
-                  ticket.participants.map((entry) => <UserName key={entry.userId} user={entry.user} />)
+                  ticket.participants.map((entry) => <UserName key={entry.userId} user={entry.user} link />)
                 ) : (
                   <span className="muted">{t('Никто не присоединился')}</span>
                 )}
@@ -2418,7 +2432,7 @@ export function TeamPage() {
                 {users.map((user) => (
                   <tr key={user.id}>
                     <td>
-                      <div className="team-user">
+                      <Link className="team-user" href={user.id === current.id ? '/profile' : `/people/${user.id}`}>
                         <span className="avatar" {...avatarProps(user)}>{initials(user.name)}</span>
                         <div>
                           <strong>
@@ -2429,7 +2443,7 @@ export function TeamPage() {
                           </strong>
                           <span>{user.email}</span>
                         </div>
-                      </div>
+                      </Link>
                     </td>
                     <td>
                       <select
@@ -2676,13 +2690,13 @@ function PeopleReport({ people = [] }) {
           {people.map((person) => (
             <tr key={person.id}>
               <td>
-                <div className="team-user">
+                <Link className="team-user" href={`/people/${person.id}`}>
                   <span className="avatar" {...avatarProps(person)}>{initials(person.name)}</span>
                   <div>
                     <strong>{person.name}</strong>
                     <span>{t(roleLabels[person.role])}</span>
                   </div>
-                </div>
+                </Link>
               </td>
               <td>{n(person.created)}</td>
               <td><span className="count-pill">{n(person.open)}</span></td>
