@@ -107,6 +107,24 @@ export default function AuthForm({ register = false }) {
             {t('Командная работа без лишних сложностей')}
           </div>
         </div>
+        {/* Decorative preview of the workspace: two ticket cards in the site's own style. */}
+        <div className="auth-preview" aria-hidden="true">
+          <div className="auth-preview-card">
+            <span className="auth-preview-id">SD-0142</span>
+            <strong>{t('Не работает принтер на 3 этаже')}</strong>
+            <span className="auth-preview-row">
+              <i className="auth-preview-pill is-progress">{t('В работе')}</i>
+              <i className="auth-preview-avatar">ДН</i>
+            </span>
+          </div>
+          <div className="auth-preview-card is-back">
+            <span className="auth-preview-id">SD-0139</span>
+            <strong>{t('Доступ к общей папке проекта')}</strong>
+            <span className="auth-preview-row">
+              <i className="auth-preview-pill is-done"><CircleCheck size={11} /> {t('Решена')}</i>
+            </span>
+          </div>
+        </div>
         <div className="auth-story-footer">{t('ServiceDesk · Ваш рабочий ритм')}</div>
         <div className="auth-decoration" />
       </aside>
