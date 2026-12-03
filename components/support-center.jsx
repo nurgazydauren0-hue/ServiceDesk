@@ -33,7 +33,7 @@ export function SupportCenterPage() {
         </button>
       </PageTitle>
       {loading && !data ? (
-        <Loading />
+        <Loading variant="cards" />
       ) : error ? (
         <ResourceError error={error} retry={reload} />
       ) : data.role === 'ADMIN' ? (

@@ -71,6 +71,7 @@ import './dashboard-interactions.css';
 import './stat-card-links.css';
 import './trend-periods.css';
 import './admin-workspace.css';
+import './skeleton.css';
 
 export const statusLabels = {
   NEW: 'Новая',
@@ -182,12 +183,96 @@ export function Message({ children, success = false, values }) {
     </div>
   ) : null;
 }
-export function Loading() {
-  const { t } = useLanguage();
+// Skeletons keep the page layout in place while data loads, so nothing jumps
+// when it arrives; the text stays for screen readers.
+function SkeletonRows({ rows = 6 }) {
   return (
-    <div className="loading-state" role="status">
-      <LoaderCircle className="spin" size={25} />
-      <span>{t('Загружаем данные…')}</span>
+    <div className="sk-rows">
+      {Array.from({ length: rows }, (_, index) => (
+        <div className="sk-row" key={index}>
+          <span className="sk sk-avatar" />
+          <span className="sk sk-line" style={{ width: `${46 - (index % 3) * 8}%` }} />
+          <span className="sk sk-pill" />
+          <span className="sk sk-pill" />
+          <span className="sk sk-line sk-short" />
+        </div>
+      ))}
+    </div>
+  );
+}
+function SkeletonCards({ cards = 4 }) {
+  return (
+    <div className="sk-cards">
+      {Array.from({ length: cards }, (_, index) => (
+        <div className="sk-card" key={index}>
+          <span className="sk sk-icon" />
+          <span className="sk-card-text">
+            <span className="sk sk-number" />
+            <span className="sk sk-line" />
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+const skeletons = {
+  rows: () => <SkeletonRows />,
+  cards: () => (
+    <>
+      <SkeletonCards cards={5} />
+      <div className="sk-panel"><SkeletonRows rows={4} /></div>
+    </>
+  ),
+  dashboard: () => (
+    <>
+      <div className="sk-panel sk-tall" />
+      <SkeletonCards />
+      <div className="sk-two">
+        <div className="sk-panel sk-chart" />
+        <div className="sk-panel sk-chart" />
+      </div>
+    </>
+  ),
+  detail: () => (
+    <div className="sk-detail">
+      <div>
+        <span className="sk sk-line sk-title" />
+        <div className="sk-panel sk-body">
+          <span className="sk sk-line" />
+          <span className="sk sk-line" />
+          <span className="sk sk-line sk-short" />
+        </div>
+        <div className="sk-panel"><SkeletonRows rows={2} /></div>
+      </div>
+      <div className="sk-panel sk-side" />
+    </div>
+  ),
+  form: () => (
+    <div className="sk-form">
+      {[0, 1, 2, 3].map((index) => (
+        <span key={index} className="sk-field">
+          <span className="sk sk-line sk-label" />
+          <span className="sk sk-input" />
+        </span>
+      ))}
+    </div>
+  ),
+  chart: () => <div className="sk sk-chart-fill" />,
+};
+export function Loading({ variant }) {
+  const { t } = useLanguage();
+  const Skeleton = skeletons[variant];
+  if (!Skeleton)
+    return (
+      <div className="loading-state" role="status">
+        <LoaderCircle className="spin" size={25} />
+        <span>{t('Загружаем данные…')}</span>
+      </div>
+    );
+  return (
+    <div className={`skeleton skeleton-${variant}`} role="status" aria-busy="true">
+      <span className="sr-only">{t('Загружаем данные…')}</span>
+      <Skeleton />
     </div>
   );
 }
@@ -803,7 +888,7 @@ function TicketTrendPanel({ initialData, endpoint, title }) {
       {waitingForRange ? (
         <div className="trend-chart-state trend-range-placeholder"><p>{t('Укажите даты и нажмите «Применить».')}</p></div>
       ) : loading ? (
-        <div className="trend-chart-state"><Loading /></div>
+        <div className="trend-chart-state"><Loading variant="chart" /></div>
       ) : error ? (
         <div className="trend-chart-state"><ResourceError error={error} retry={() => setRevision((value) => value + 1)} /></div>
       ) : (
@@ -982,7 +1067,7 @@ export function DashboardPage() {
       </section>
       )}
       {loading && !data ? (
-        <Loading />
+        <Loading variant="dashboard" />
       ) : error ? (
         <ResourceError error={error} retry={reload} />
       ) : (
@@ -1174,7 +1259,7 @@ export function TicketsPage({ mine = false }) {
           controls={controls}
         />
         {loading ? (
-          <Loading />
+          <Loading variant="rows" />
         ) : error ? (
           <ResourceError error={error} retry={reload} />
         ) : data.tickets.length ? (
@@ -1357,7 +1442,7 @@ export function NewTicketPage() {
             </div>
           </div>
           {loading ? (
-            <Loading />
+            <Loading variant="form" />
           ) : error ? (
             <ResourceError error={error} retry={reload} />
           ) : (
@@ -1513,7 +1598,7 @@ export function TicketDetailPage({ id, created = false }) {
       : '',
   );
   const [deleting, setDeleting] = useState(false);
-  if (loading) return <Loading />;
+  if (loading) return <Loading variant="detail" />;
   // A missing ticket and a ticket the role may not see both answer 404: retrying cannot help.
   if (error === 'Заявка не найдена.')
     return (
@@ -2056,7 +2141,7 @@ export function TeamPage() {
           </label>
         </div>
         {loading ? (
-          <Loading />
+          <Loading variant="rows" />
         ) : error ? (
           <ResourceError error={error} retry={reload} />
         ) : users.length ? (
@@ -2278,7 +2363,7 @@ export function ReportsPage() {
         </span>
       </div>
       {loading && !data ? (
-        <Loading />
+        <Loading variant="cards" />
       ) : error ? (
         <ResourceError error={error} retry={reload} />
       ) : (
@@ -2531,7 +2616,7 @@ export function CategoriesPage() {
           </form>
         </div>
         {loading && !data ? (
-          <Loading />
+          <Loading variant="rows" />
         ) : error ? (
           <ResourceError error={error} retry={reload} />
         ) : categories.length ? (
