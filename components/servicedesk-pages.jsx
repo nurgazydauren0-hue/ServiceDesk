@@ -36,6 +36,7 @@ import {
   Search,
   Send,
   ShieldCheck,
+  Star,
   Sparkles,
   Ticket,
   Trash2,
@@ -67,6 +68,7 @@ import TicketColumnHeader from './ticket-column-header';
 import { FavoriteButton, FavoritesToggle, useTicketFavorites } from './ticket-favorites';
 import DraftStatus from './draft-status';
 import { TicketSupportRequests } from './support-requests';
+import { StarsView, TicketHistory, TicketRatingPanel } from './ticket-history';
 import { showToast } from './toaster';
 import TicketBoard from './ticket-board';
 import { usePersistentLocalState } from './use-persistent-local-state';
@@ -1724,6 +1726,8 @@ export function TicketDetailPage({ id, created = false }) {
       : '',
   );
   const [deleting, setDeleting] = useState(false);
+  // A low rating opens the support center form with "Некачественное решение" chosen.
+  const [supportPrefill, setSupportPrefill] = useState(null);
   if (loading && !data) return <Loading variant="detail" />;
   // A missing ticket and a ticket the role may not see both answer 404: retrying cannot help.
   if (error === 'Заявка не найдена.')
@@ -1912,6 +1916,13 @@ export function TicketDetailPage({ id, created = false }) {
               </>
             )}
           </section>
+          <TicketRatingPanel
+            key={`${ticket.id}:${ticket.rating?.updatedAt || 'none'}`}
+            ticket={ticket}
+            user={user}
+            onChanged={reload}
+            onComplain={() => setSupportPrefill({ type: 'QUALITY', at: Date.now() })}
+          />
           <section className="panel comments-panel">
             <h2>
               <MessageSquare size={19} /> {t('Обсуждение')}{' '}
@@ -1975,7 +1986,8 @@ export function TicketDetailPage({ id, created = false }) {
               />
             </form>
           </section>
-          <TicketSupportRequests ticketId={ticket.id} />
+          <TicketHistory events={ticket.events} />
+          <TicketSupportRequests ticketId={ticket.id} prefill={supportPrefill} onSent={reload} />
         </div>
         <aside className="panel ticket-properties">
           <h2>{t('Детали заявки')}</h2>
@@ -2571,6 +2583,7 @@ function AgentPerformance({ agents = [] }) {
             <th>{t('Открыто')}</th>
             <th>{t('Решено')}</th>
             <th>{t('Среднее время')}</th>
+            <th>{t('Оценка')}</th>
           </tr>
         </thead>
         <tbody>
@@ -2588,6 +2601,15 @@ function AgentPerformance({ agents = [] }) {
               <td><span className="count-pill">{agent.openAssignedCount.toLocaleString(locale)}</span></td>
               <td>{agent.resolvedCount.toLocaleString(locale)}</td>
               <td>{formatDuration(agent.resolutionHours, t, locale)}</td>
+              <td>
+                {agent.ratingCount ? (
+                  <span className="agent-rating" title={t('Средняя оценка · оценок: {count}', { count: agent.ratingCount })}>
+                    <Star size={13} aria-hidden="true" />
+                    {agent.ratingAverage.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+                    <small>({agent.ratingCount.toLocaleString(locale)})</small>
+                  </span>
+                ) : '—'}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -2595,6 +2617,41 @@ function AgentPerformance({ agents = [] }) {
     </div>
   ) : (
     <Empty title="Исполнителей пока нет" text="Назначьте роль исполнителя на странице сотрудников." action={false} />
+  );
+}
+
+/** Authors' ratings of resolved tickets: the average and how many of each score. */
+function RatingSummary({ data }) {
+  const { t, locale } = useLanguage();
+  if (!data.ratingCount)
+    return (
+      <Empty
+        title="Оценок пока нет"
+        text="Автор оценивает решение, когда заявка решена или закрыта."
+        action={false}
+      />
+    );
+  const max = Math.max(1, ...data.ratingDistribution.map((row) => row.count));
+  const average = data.ratingAverage.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return (
+    <div className="rating-summary">
+      <div className="rating-summary-average">
+        <strong>{average}</strong>
+        <StarsView value={Math.round(data.ratingAverage)} size={18} />
+        <span>{t('Средняя оценка · оценок: {count}', { count: data.ratingCount.toLocaleString(locale) })}</span>
+      </div>
+      <ul className="rating-bars">
+        {data.ratingDistribution.map((row) => (
+          <li key={row.score}>
+            <span><Star size={12} aria-hidden="true" /> {row.score}</span>
+            <span className="rating-bar" aria-hidden="true">
+              <i style={{ width: `${(row.count / max) * 100}%` }} />
+            </span>
+            <span>{row.count.toLocaleString(locale)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -2685,12 +2742,21 @@ export function ReportsPage() {
               <div className="panel-heading">
                 <div>
                   <h2>{t('Работа исполнителей')}</h2>
-                  <p>{t('Нагрузка, решённые заявки и среднее время решения')}</p>
+                  <p>{t('Нагрузка, решённые заявки, среднее время и оценка')}</p>
                 </div>
               </div>
               <AgentPerformance agents={data.agents} />
             </section>
           </div>
+          <section className="panel report-ratings">
+            <div className="panel-heading">
+              <div>
+                <h2>{t('Оценки решений')}</h2>
+                <p>{t('Как авторы заявок оценили работу поддержки')}</p>
+              </div>
+            </div>
+            <RatingSummary data={data} />
+          </section>
           <section className="panel">
             <div className="panel-heading">
               <div>

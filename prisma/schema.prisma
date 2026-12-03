@@ -41,6 +41,20 @@ enum SupportRequestStatus {
   RESOLVED
 }
 
+// What happened to a ticket: one row of its history.
+enum TicketEventType {
+  CREATED
+  STATUS_CHANGED
+  PRIORITY_CHANGED
+  CATEGORY_CHANGED
+  ASSIGNEE_CHANGED
+  DETAILS_CHANGED
+  PARTICIPANT_JOINED
+  PARTICIPANT_LEFT
+  SUPPORT_REQUESTED
+  RATED
+}
+
 model User {
   id              String              @id @default(cuid())
   name            String              @db.VarChar(100)
@@ -54,6 +68,7 @@ model User {
   supportRequests SupportRequest[]    @relation("SupportRequestAuthor")
   joinedTickets   TicketParticipant[]
   handledRequests SupportRequest[]    @relation("SupportRequestHandler")
+  ticketEvents    TicketEvent[]
 }
 
 model Category {
@@ -81,6 +96,8 @@ model Ticket {
   comments        Comment[]
   supportRequests SupportRequest[]
   participants    TicketParticipant[]
+  events          TicketEvent[]
+  rating          TicketRating?
 
   @@index([createdById, createdAt])
   @@index([assignedToId, status])
@@ -133,6 +150,36 @@ model SupportRequest {
   @@index([status, createdAt])
   @@index([ticketId, createdAt])
   @@index([authorId, createdAt])
+}
+
+// History of a ticket (audit log): who changed what and when. Values are
+// stored as they were at that moment, so renaming a category or removing a
+// user does not rewrite the past.
+model TicketEvent {
+  id        Int             @id @default(autoincrement())
+  ticketId  Int
+  actorId   String?
+  type      TicketEventType
+  fromValue String?         @db.VarChar(200)
+  toValue   String?         @db.VarChar(200)
+  createdAt DateTime        @default(now())
+  ticket    Ticket          @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  actor     User?           @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([ticketId, createdAt])
+  @@index([actorId])
+}
+
+// The author's rating of a resolved ticket. One-to-one with Ticket: the
+// primary key is also the foreign key. The score is limited to 1–5 by a
+// CHECK constraint in the migration.
+model TicketRating {
+  ticketId  Int      @id
+  score     Int      @db.SmallInt
+  comment   String?  @db.VarChar(500)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
 }
 
 // Shared across server processes. Keys are hashes, never raw emails or IPs.

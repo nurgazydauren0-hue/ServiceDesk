@@ -60,6 +60,16 @@ try {
         }));
       });
       if (comments.length) commentCount = (await db.comment.createMany({ data: comments })).count;
+      // The history of each demo ticket starts with its creation (TicketEvent).
+      const authorByMarker = new Map(records.map((record) => [record.sourceKey, record]));
+      await db.ticketEvent.createMany({
+        data: created.map((ticket) => ({
+          ticketId: ticket.id,
+          actorId: authorByMarker.get(ticket.sourceKey).createdById,
+          type: 'CREATED',
+          createdAt: authorByMarker.get(ticket.sourceKey).createdAt,
+        })),
+      });
     }
     return {
       mode: apply ? 'apply' : 'dry-run',

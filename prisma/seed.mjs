@@ -167,6 +167,8 @@ try {
         createdAt,
         updatedAt: resolvedAt || createdAt,
         resolvedAt,
+        // The history of a demo ticket starts with its creation (TicketEvent).
+        events: { create: { actorId: employee.id, type: 'CREATED', createdAt } },
       },
     });
     if (status !== 'NEW')

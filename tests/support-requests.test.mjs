@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { supportRequestCreateSchema, supportRequestUpdateSchema } from '../lib/validation.js';
+import { supportRequestCreateSchema, supportRequestUpdateSchema, ticketRatingSchema } from '../lib/validation.js';
 
 test('a support request needs a known type and a real message', () => {
   assert.deepEqual(
@@ -23,4 +23,13 @@ test('closing a support request requires an answer to the user', () => {
     { status: 'RESOLVED', response: 'Разобрались, исполнитель заменён.' },
   );
   assert.equal(supportRequestUpdateSchema.safeParse({ status: 'DONE' }).success, false);
+});
+
+test('a rating is a whole number of stars from 1 to 5 with an optional short comment', () => {
+  assert.deepEqual(ticketRatingSchema.parse({ score: 5 }), { score: 5, comment: '' });
+  assert.deepEqual(ticketRatingSchema.parse({ score: 1, comment: '  Не помогло  ' }), { score: 1, comment: 'Не помогло' });
+  for (const score of [0, 6, 2.5, '4', null]) assert.equal(ticketRatingSchema.safeParse({ score }).success, false, String(score));
+  assert.equal(ticketRatingSchema.safeParse({ score: 3, comment: 'x'.repeat(501) }).success, false);
+  // The ticket and the author come from the URL and the session, never from the body.
+  assert.equal(ticketRatingSchema.safeParse({ score: 3, ticketId: 1 }).success, false);
 });

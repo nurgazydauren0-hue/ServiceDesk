@@ -924,6 +924,69 @@ test(
     );
 
     await t.test(
+      'история изменений пишется в TicketEvent; автор оценивает решённую заявку 1–5',
+      async () => {
+        const created = await employee.client.json('/api/tickets', 'POST', {
+          title: `История и оценка ${marker}`,
+          description: 'Проверка журнала изменений и оценки решения.',
+          categoryId: category.id,
+        });
+        assert.equal(created.response.status, 201, created.text);
+        const id = created.body.ticket.id;
+        const path = `/api/tickets/${id}`;
+        assert.deepEqual(created.body.ticket.events.map((event) => event.type), ['CREATED']);
+        assert.equal(created.body.ticket.events[0].actor.id, employee.id);
+        // Not resolved yet: nobody can rate.
+        assert.equal((await employee.client.json(`${path}/rating`, 'PUT', { score: 5 })).response.status, 409);
+        const assigned = await admin.client.json(path, 'PATCH', { assignedToId: otherAgent.id, priority: 'HIGH' });
+        assert.equal(assigned.response.status, 200, assigned.text);
+        const resolved = await admin.client.json(path, 'PATCH', { status: 'RESOLVED' });
+        assert.equal(resolved.response.status, 200, resolved.text);
+        // Newest first, values as they were at that moment.
+        const history = resolved.body.ticket.events.map(({ type, fromValue, toValue }) => ({ type, fromValue, toValue }));
+        assert.deepEqual(history.slice(0, 3).map((event) => event.type).sort(), ['ASSIGNEE_CHANGED', 'PRIORITY_CHANGED', 'STATUS_CHANGED']);
+        assert.ok(history.some((event) => event.type === 'ASSIGNEE_CHANGED' && event.fromValue === null && event.toValue === otherAgent.name));
+        assert.ok(history.some((event) => event.type === 'STATUS_CHANGED' && event.fromValue === 'NEW' && event.toValue === 'RESOLVED'));
+        assert.equal(history.at(-1).type, 'CREATED');
+        // Only the author rates, only 1–5.
+        assert.equal((await admin.client.json(`${path}/rating`, 'PUT', { score: 5 })).response.status, 403);
+        assert.equal((await employee.client.json(`${path}/rating`, 'PUT', { score: 6 })).response.status, 400);
+        assert.equal((await employee.client.json(`${path}/rating`, 'PUT', { score: 2.5 })).response.status, 400);
+        const rated = await employee.client.json(`${path}/rating`, 'PUT', { score: 2, comment: 'Через день снова сломалось' });
+        assert.equal(rated.response.status, 200, rated.text);
+        assert.equal(rated.body.rating.score, 2);
+        // Rating again replaces the single row and is logged with the old value.
+        const changed = await employee.client.json(`${path}/rating`, 'PUT', { score: 4 });
+        assert.equal(changed.response.status, 200, changed.text);
+        assert.equal(await prisma.ticketRating.count({ where: { ticketId: id } }), 1);
+        const read = await otherAgent.client.request(path);
+        assert.equal(read.body.ticket.rating.score, 4);
+        assert.equal(read.body.ticket.rating.comment, null);
+        assert.deepEqual(
+          read.body.ticket.events.filter((event) => event.type === 'RATED').map((event) => [event.fromValue, event.toValue]),
+          [['2', '4'], [null, '2']],
+        );
+        // The CHECK constraint holds even when the application is bypassed.
+        await assert.rejects(
+          prisma.$executeRaw`UPDATE "TicketRating" SET "score" = 7 WHERE "ticketId" = ${id}`,
+          /TicketRating_score_check|23514/,
+        );
+        // Reports and the assignee's profile show the average.
+        const reports = await admin.client.request('/api/reports');
+        assert.ok(reports.body.ratingCount >= 1);
+        assert.equal(reports.body.ratingDistribution.length, 5);
+        const row = reports.body.agents.find((member) => member.id === otherAgent.id);
+        assert.ok(row.ratingCount >= 1 && row.ratingAverage >= 1 && row.ratingAverage <= 5);
+        const profile = await otherAgent.client.request('/api/profile/overview');
+        assert.ok(profile.body.stats.ratingCount >= 1);
+        // Deleting the ticket removes its history and rating (ON DELETE CASCADE).
+        assert.equal((await admin.client.request(path, { method: 'DELETE' })).response.status, 204);
+        assert.equal(await prisma.ticketEvent.count({ where: { ticketId: id } }), 0);
+        assert.equal(await prisma.ticketRating.count({ where: { ticketId: id } }), 0);
+      },
+    );
+
+    await t.test(
       'администратор сбрасывает пароль сотрудника; остальным и себе нельзя',
       async () => {
         const path = `/api/team/${employee.id}/password`;

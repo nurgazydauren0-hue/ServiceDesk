@@ -21,6 +21,7 @@ import { useLanguage } from './language-provider';
 import { avatarProps, initials, useCurrentUser } from './servicedesk-shell';
 import { formatDate } from '../lib/date-format.js';
 import { Message, request, useResource } from './servicedesk-pages';
+import { showToast } from './toaster';
 import './support-requests.css';
 
 export const supportRequestTypes = {
@@ -58,10 +59,10 @@ export function RequestStatus({ status }) {
  * Form that writes one row to SupportRequest. With `ticketId` the ticket is fixed
  * (dialog in the ticket card); with `tickets` the user picks one (support center page).
  */
-function RequestForm({ ticketId, tickets, onSent, onCancel }) {
+function RequestForm({ ticketId, tickets, onSent, onCancel, initialType = 'QUESTION' }) {
   const { t } = useLanguage();
   const [ticket, setTicket] = useState(ticketId ? String(ticketId) : '');
-  const [type, setType] = useState('QUESTION');
+  const [type, setType] = useState(initialType);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState('');
@@ -138,7 +139,7 @@ function RequestForm({ ticketId, tickets, onSent, onCancel }) {
   );
 }
 
-function SendDialog({ ticketId, onClose, onSent }) {
+function SendDialog({ ticketId, onClose, onSent, initialType }) {
   const { t } = useLanguage();
   const ref = useRef(null);
   useEffect(() => {
@@ -154,7 +155,7 @@ function SendDialog({ ticketId, onClose, onSent }) {
       <div className="dialog-icon sr-dialog-icon"><Headset size={24} /></div>
       <h2 id="sr-dialog-title">{t('Отправить в центр поддержки')}</h2>
       <p>{t('Обращение получит администратор. Он разберётся и ответит вам здесь же, в карточке заявки.')}</p>
-      <RequestForm ticketId={ticketId} onSent={onSent} onCancel={onClose} />
+      <RequestForm ticketId={ticketId} onSent={onSent} onCancel={onClose} initialType={initialType} />
     </dialog>
   );
 }
@@ -209,14 +210,28 @@ function RequestBody({ item, showAuthor = false }) {
 }
 
 /** Panel in the ticket card: the send button and requests of this ticket. */
-export function TicketSupportRequests({ ticketId }) {
+export function TicketSupportRequests({ ticketId, prefill = null, onSent }) {
   const { t, locale } = useLanguage();
   const user = useCurrentUser();
   const { data, loading, error, reload } = useResource(`/api/tickets/${ticketId}/support-requests`);
   const [open, setOpen] = useState(false);
+  const [initialType, setInitialType] = useState('QUESTION');
   const [sent, setSent] = useState(false);
   const requests = data?.requests || [];
   const hasActive = requests.some((item) => item.authorId === user.id && item.status !== 'RESOLVED');
+  // Opened from outside, e.g. after a low rating: the form starts with that type.
+  useEffect(() => {
+    if (!prefill) return;
+    if (hasActive) {
+      document.getElementById('support-center')?.scrollIntoView({ behavior: 'smooth' });
+      showToast(t('По этой заявке у вас уже есть открытое обращение. Дождитесь ответа администратора.'));
+      return;
+    }
+    setInitialType(prefill.type);
+    setSent(false);
+    setOpen(true);
+    // Only a new request from outside opens the form, not a change of the list.
+  }, [prefill]);
   return (
     <section className="panel sr-panel" id="support-center" aria-labelledby="sr-panel-title">
       <div className="sr-panel-heading">
@@ -236,7 +251,7 @@ export function TicketSupportRequests({ ticketId }) {
           className="button secondary"
           disabled={hasActive}
           title={hasActive ? t('Дождитесь ответа на открытое обращение') : undefined}
-          onClick={() => { setSent(false); setOpen(true); }}
+          onClick={() => { setInitialType('QUESTION'); setSent(false); setOpen(true); }}
         >
           <Headset size={16} /> {t('Отправить в центр поддержки')}
         </button>
@@ -260,8 +275,9 @@ export function TicketSupportRequests({ ticketId }) {
       {open && (
         <SendDialog
           ticketId={ticketId}
+          initialType={initialType}
           onClose={() => setOpen(false)}
-          onSent={() => { setOpen(false); setSent(true); reload(); }}
+          onSent={() => { setOpen(false); setSent(true); reload(); onSent?.(); }}
         />
       )}
     </section>

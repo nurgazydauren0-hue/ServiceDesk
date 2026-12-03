@@ -12,6 +12,7 @@ import {
   Inbox,
   LogOut,
   Search,
+  Star,
   Ticket,
   Timer,
   UsersRound,
@@ -135,6 +136,16 @@ export default function ProfileActivity() {
               <>
                 <Stat icon={Wrench} tone="amber" value={s.assignedOpen.toLocaleString(locale)} label={t('Назначено мне, открыто')} />
                 <Stat icon={CircleCheck} tone="green" value={s.assignedResolved.toLocaleString(locale)} label={t('Решено мной как исполнителем')} />
+                <Stat
+                  icon={Star}
+                  tone="amber"
+                  value={s.ratingCount
+                    ? `${s.ratingAverage.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} / 5`
+                    : '—'}
+                  label={s.ratingCount
+                    ? t('Средняя оценка моих решений ({count})', { count: s.ratingCount.toLocaleString(locale) })
+                    : t('Моих решений ещё не оценили')}
+                />
               </>
             )}
           </div>
