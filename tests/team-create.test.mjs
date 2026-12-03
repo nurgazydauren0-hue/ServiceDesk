@@ -21,3 +21,10 @@ test('создание сотрудника требует пароль от 12 
   assert.throws(() => parseBody(teamCreateSchema, { ...valid, passwordHash: 'x' }), isStatus(400));
   assert.throws(() => parseBody(teamCreateSchema, { ...valid, email: 'not-an-email' }), isStatus(400));
 });
+
+test('временный пароль от администратора подчиняется тем же правилам', async () => {
+  const { teamPasswordSchema } = await import('../lib/validation.js');
+  assert.equal(teamPasswordSchema.safeParse({ password: 'a'.repeat(11) }).success, false);
+  assert.equal(teamPasswordSchema.safeParse({ password: 'Temporary-Pass-123' }).success, true);
+  assert.equal(teamPasswordSchema.safeParse({ password: 'Temporary-Pass-123', role: 'ADMIN' }).success, false);
+});

@@ -180,9 +180,13 @@ export default function AuthForm({ register = false }) {
                     {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                   </button>
                 </div>
-                {register && (
+                {register ? (
                   <small className="password-hint">
                     {t('Не менее 12 символов: используйте буквы и цифры.')}
+                  </small>
+                ) : (
+                  <small className="password-hint">
+                    {t('Забыли пароль? Обратитесь к администратору — он выдаст временный.')}
                   </small>
                 )}
               </label>

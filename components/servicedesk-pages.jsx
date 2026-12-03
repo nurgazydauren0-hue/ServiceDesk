@@ -2087,6 +2087,87 @@ function AddMemberDialog({ onClose, onCreated }) {
   );
 }
 
+/** Administrator sets a temporary password for a colleague who forgot theirs. */
+function ResetPasswordDialog({ member, onClose, onDone }) {
+  const { t } = useLanguage();
+  const ref = useRef(null);
+  const [password, setPassword] = useState(() => temporaryPassword());
+  const [showPassword, setShowPassword] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState('');
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => {
+      if (dialog.open) dialog.close();
+    };
+  }, []);
+  async function submit(event) {
+    event.preventDefault();
+    setBusy(true);
+    setFailure('');
+    try {
+      await request(`/api/team/${member.id}/password`, { method: 'POST', body: JSON.stringify({ password }) });
+      onDone();
+    } catch (error) {
+      setFailure(error.message);
+      setBusy(false);
+    }
+  }
+  return (
+    <dialog
+      className="confirm-dialog member-dialog"
+      ref={ref}
+      aria-labelledby="reset-dialog-title"
+      onCancel={(event) => {
+        if (busy) event.preventDefault();
+        else onClose();
+      }}
+    >
+      <div className="dialog-icon dialog-icon-accent">
+        <KeyRound size={24} />
+      </div>
+      <h2 id="reset-dialog-title">{t('Сбросить пароль')}</h2>
+      <p>{t('Для {name} будет установлен временный пароль. Передайте его лично — сотрудник сможет сменить его в профиле.', { name: member.name })}</p>
+      <form onSubmit={submit}>
+        <fieldset disabled={busy}>
+          <label className="field">
+            <span>{t('Временный пароль')}</span>
+            <span className="member-password">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+                minLength={12}
+                maxLength={128}
+                autoComplete="new-password"
+                spellCheck={false}
+              />
+              <button type="button" className="button secondary small icon-only" aria-label={t(showPassword ? 'Скрыть пароль' : 'Показать пароль')} onClick={() => setShowPassword((value) => !value)}>
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+              <button type="button" className="button secondary small" onClick={() => setPassword(temporaryPassword())}>
+                <KeyRound size={15} /> {t('Сгенерировать')}
+              </button>
+            </span>
+            <small>{t('Не менее 12 символов.')}</small>
+          </label>
+        </fieldset>
+        <Message>{failure}</Message>
+        <div className="form-actions">
+          <button type="button" className="button secondary" disabled={busy} onClick={onClose}>
+            {t('Отмена')}
+          </button>
+          <button className="button primary" disabled={busy}>
+            {busy ? t('Сохраняем…') : t('Сбросить пароль')}
+          </button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+
 export function TeamPage() {
   const { t, locale } = useLanguage();
   const current = useCurrentUser();
@@ -2096,6 +2177,7 @@ export function TeamPage() {
   const [success, setSuccess] = useState('');
   const [created, setCreated] = useState('');
   const [adding, setAdding] = useState(false);
+  const [resetting, setResetting] = useState(null);
   const [search, setSearch] = useState('');
   async function roleChange(user, role) {
     setBusy(user.id);
@@ -2141,6 +2223,16 @@ export function TeamPage() {
           {'Сотрудник {name} добавлен. Передайте ему email и временный пароль лично.'}
         </Message>
       )}
+      {resetting && (
+        <ResetPasswordDialog
+          member={resetting}
+          onClose={() => setResetting(null)}
+          onDone={() => {
+            showToast(t('Пароль для {name} изменён. Передайте его сотруднику лично.', { name: resetting.name }));
+            setResetting(null);
+          }}
+        />
+      )}
       {adding && (
         <AddMemberDialog
           onClose={() => setAdding(false)}
@@ -2182,6 +2274,7 @@ export function TeamPage() {
                   <th>{t('Назначено заявок')}</th>
                   <th>{t('В работе / открыто')}</th>
                   <th>{t('Дата регистрации')}</th>
+                  <th><span className="sr-only">{t('Действия')}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -2224,6 +2317,18 @@ export function TeamPage() {
                       </span>
                     </td>
                     <td className="date-cell">{date(user.createdAt, locale, true)}</td>
+                    <td>
+                      {user.id !== current.id && (
+                        <button
+                          type="button"
+                          className="button secondary small"
+                          onClick={() => { setFailure(''); setResetting(user); }}
+                          aria-label={t('Сбросить пароль пользователя {name}', { name: user.name })}
+                        >
+                          <KeyRound size={14} /> {t('Сбросить пароль')}
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

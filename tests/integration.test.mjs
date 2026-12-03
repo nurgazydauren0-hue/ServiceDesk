@@ -881,6 +881,24 @@ test(
     );
 
     await t.test(
+      'администратор сбрасывает пароль сотрудника; остальным и себе нельзя',
+      async () => {
+        const path = `/api/team/${employee.id}/password`;
+        // Same value as the fixture password, so later subtests keep working.
+        assert.equal((await stranger.client.json(path, 'POST', { password })).response.status, 403);
+        assert.equal((await admin.client.json(`/api/team/${admin.id}/password`, 'POST', { password })).response.status, 409);
+        assert.equal((await admin.client.json(path, 'POST', { password: 'short' })).response.status, 400);
+        const reset = await admin.client.json(path, 'POST', { password });
+        assert.equal(reset.response.status, 200, reset.text);
+        assert.equal('passwordHash' in reset.body.user, false);
+        const fresh = new Client();
+        await fresh.login(employee.email);
+        const session = await fresh.request('/api/auth/session');
+        assert.equal(session.body.user?.id, employee.id);
+      },
+    );
+
+    await t.test(
       'заявку можно отправить в центр поддержки; обрабатывает только администратор',
       async () => {
         const path = `/api/tickets/${ticketId}/support-requests`;
