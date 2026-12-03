@@ -54,7 +54,7 @@ import {
   EyeOff,
   Save,
 } from 'lucide-react';
-import { initials, roleLabels, useCurrentUser } from './servicedesk-shell';
+import { avatarProps, initials, roleLabels, useCurrentUser } from './servicedesk-shell';
 import AnimatedNavIcon from './animated-nav-icon';
 import SupportScene from './support-scene';
 import { useLanguage } from './language-provider';
@@ -366,7 +366,7 @@ export function UserName({ user }) {
   const { t } = useLanguage();
   return user ? (
     <span className="user-cell">
-      <span className="mini-avatar">{initials(user.name)}</span>
+      <span className="mini-avatar" {...avatarProps(user)}>{initials(user.name)}</span>
       <span>{user.name}</span>
     </span>
   ) : (
@@ -1791,7 +1791,7 @@ export function TicketDetailPage({ id, created = false }) {
               {ticket.comments?.length ? (
                 ticket.comments.map((entry) => (
                   <article className="comment" key={entry.id}>
-                    <span className="avatar comment-avatar">
+                    <span className="avatar comment-avatar" {...avatarProps(entry.author)}>
                       {initials(entry.author?.name)}
                     </span>
                     <div>
@@ -2168,7 +2168,7 @@ export function TeamPage() {
                   <tr key={user.id}>
                     <td>
                       <div className="team-user">
-                        <span className="avatar">{initials(user.name)}</span>
+                        <span className="avatar" {...avatarProps(user)}>{initials(user.name)}</span>
                         <div>
                           <strong>
                             {user.name}
@@ -2327,7 +2327,7 @@ function AgentPerformance({ agents = [] }) {
             <tr key={agent.id}>
               <td>
                 <Link className="team-user" href={`/tickets?assignedToId=${encodeURIComponent(agent.id)}`}>
-                  <span className="avatar">{initials(agent.name)}</span>
+                  <span className="avatar" {...avatarProps(agent)}>{initials(agent.name)}</span>
                   <div>
                     <strong>{agent.name}</strong>
                     <span>{t(roleLabels[agent.role])}</span>

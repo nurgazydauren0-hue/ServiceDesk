@@ -20,6 +20,16 @@ export const roleLabels = {
   AGENT: 'Исполнитель',
   ADMIN: 'Администратор',
 };
+// Each person keeps one colour everywhere (header, tables, comments, team),
+// derived from the account id so renaming does not change it.
+const AVATAR_HUES = [214, 262, 330, 18, 152, 190, 40, 290, 0, 120];
+export function avatarProps(person) {
+  const seed = String(person?.id || person?.name || '');
+  if (!seed) return {};
+  let hash = 0;
+  for (const char of seed) hash = (hash * 31 + char.codePointAt(0)) >>> 0;
+  return { 'data-hue': '', style: { '--av-h': AVATAR_HUES[hash % AVATAR_HUES.length] } };
+}
 export function initials(name = '') {
   return (
     name
@@ -228,12 +238,12 @@ export default function ServiceDeskShell({ user: initialUser, children }) {
                   aria-haspopup="true"
                   onClick={toggleAccountMenu}
                 >
-                  <span className="avatar" aria-hidden="true">{initials(user.name)}</span>
+                  <span className="avatar" aria-hidden="true" {...avatarProps(user)}>{initials(user.name)}</span>
                 </button>
                 {menu && (
                   <div className="profile-dropdown" id="account-dropdown">
                     <div className="profile-dropdown-summary">
-                      <span className="avatar" aria-hidden="true">{initials(user.name)}</span>
+                      <span className="avatar" aria-hidden="true" {...avatarProps(user)}>{initials(user.name)}</span>
                       <div>
                         <strong>{user.name}</strong>
                         <small>{t(roleLabels[user.role])}</small>

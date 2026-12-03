@@ -16,7 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { useLanguage } from './language-provider';
-import { initials, roleLabels, useCurrentUser } from './servicedesk-shell';
+import { avatarProps, initials, roleLabels, useCurrentUser } from './servicedesk-shell';
 import { formatDate } from '../lib/date-format.js';
 import { showToast } from './toaster';
 import './profile-page.css';
@@ -135,7 +135,7 @@ export default function ProfilePage() {
       </div>
       <div className="profile-layout">
         <section className="panel profile-summary">
-          <span className="profile-avatar">{initials(user.name)}</span>
+          <span className="profile-avatar" {...avatarProps(user)}>{initials(user.name)}</span>
           <h2>{user.name}</h2>
           <span className="role-badge">
             <ShieldCheck size={14} />

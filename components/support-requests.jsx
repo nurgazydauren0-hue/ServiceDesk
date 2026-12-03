@@ -18,7 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { useLanguage } from './language-provider';
-import { initials, useCurrentUser } from './servicedesk-shell';
+import { avatarProps, initials, useCurrentUser } from './servicedesk-shell';
 import { formatDate } from '../lib/date-format.js';
 import { Message, request, useResource } from './servicedesk-pages';
 import './support-requests.css';
@@ -172,7 +172,7 @@ function RequestBody({ item, showAuthor = false }) {
       <p className="sr-author">
         {showAuthor && item.author && (
           <>
-            <span className="sr-avatar" aria-hidden="true">{initials(item.author.name)}</span>
+            <span className="sr-avatar" aria-hidden="true" {...avatarProps(item.author)}>{initials(item.author.name)}</span>
             {item.author.name}
             {' · '}
           </>

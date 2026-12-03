@@ -148,3 +148,15 @@
   }
 }
 
+
+/* Per-person avatar colour (see avatarProps in servicedesk-shell.jsx). */
+[data-hue]:is(.avatar, .mini-avatar, .profile-avatar, .sr-avatar, .comment-avatar) {
+  background: hsl(var(--av-h) 72% 92%) !important;
+  color: hsl(var(--av-h) 55% 34%) !important;
+  border-color: hsl(var(--av-h) 60% 84%) !important;
+}
+html[data-theme='dark'] [data-hue]:is(.avatar, .mini-avatar, .profile-avatar, .sr-avatar, .comment-avatar) {
+  background: hsl(var(--av-h) 34% 24%) !important;
+  color: hsl(var(--av-h) 85% 82%) !important;
+  border-color: hsl(var(--av-h) 30% 34%) !important;
+}
