@@ -25,3 +25,13 @@ html[data-theme='dark'] .interactive-status-chart .donut-center.is-highlighted s
 html[data-theme='dark'] .interactive-status-chart .donut-center.is-highlighted span { color: var(--text); }
 @media (max-width: 440px) { .chart-legend > .status-legend-item { font-size: 9px; padding: 6px; gap: 7px; } .interactive-status-chart { gap: 8px; } }
 @media (prefers-reduced-motion: reduce) { .status-ring-segment, .status-legend-item i { transition: none; } }
+
+/* Priority stripe on the left of every ticket row: urgent work is visible at a glance. */
+.ticket-table tbody tr.priority-row > td:first-child {
+  box-shadow: inset 3px 0 0 var(--row-priority, transparent);
+}
+.priority-row-low { --row-priority: #c3cfdb; }
+.priority-row-medium { --row-priority: #5b8def; }
+.priority-row-high { --row-priority: #e9a64b; }
+.priority-row-urgent { --row-priority: #e0525e; }
+html[data-theme='dark'] .priority-row-low { --row-priority: #4d5f75; }

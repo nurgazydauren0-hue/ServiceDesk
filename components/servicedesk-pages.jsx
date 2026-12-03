@@ -498,7 +498,7 @@ function TicketTable({ tickets, compact = false, controls }) {
         </thead>
         <tbody>
           {tickets.map((ticket) => (
-            <tr key={ticket.id}>
+            <tr key={ticket.id} className={`priority-row priority-row-${ticket.priority?.toLowerCase()}`}>
               <td>
                 <div className="ticket-title-with-favorite">
                   <FavoriteButton ticketId={ticket.id} />
