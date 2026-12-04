@@ -41,6 +41,12 @@ enum SupportRequestStatus {
   RESOLVED
 }
 
+enum CommonProblemStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
 // What happened to a ticket: one row of its history.
 enum TicketEventType {
   CREATED
@@ -56,25 +62,27 @@ enum TicketEventType {
 }
 
 model User {
-  id              String              @id @default(cuid())
-  name            String              @db.VarChar(100)
-  email           String              @unique @db.VarChar(254)
-  passwordHash    String
-  role            Role                @default(EMPLOYEE)
-  createdAt       DateTime            @default(now())
-  createdTickets  Ticket[]            @relation("TicketCreator")
-  assignedTickets Ticket[]            @relation("TicketAssignee")
-  comments        Comment[]
-  supportRequests SupportRequest[]    @relation("SupportRequestAuthor")
-  joinedTickets   TicketParticipant[]
-  handledRequests SupportRequest[]    @relation("SupportRequestHandler")
-  ticketEvents    TicketEvent[]
+  id                    String              @id @default(cuid())
+  name                  String              @db.VarChar(100)
+  email                 String              @unique @db.VarChar(254)
+  passwordHash          String
+  role                  Role                @default(EMPLOYEE)
+  createdAt             DateTime            @default(now())
+  createdTickets        Ticket[]            @relation("TicketCreator")
+  assignedTickets       Ticket[]            @relation("TicketAssignee")
+  createdCommonProblems CommonProblem[]     @relation("CommonProblemCreator")
+  comments              Comment[]
+  supportRequests       SupportRequest[]    @relation("SupportRequestAuthor")
+  joinedTickets         TicketParticipant[]
+  handledRequests       SupportRequest[]    @relation("SupportRequestHandler")
+  ticketEvents          TicketEvent[]
 }
 
 model Category {
-  id      String   @id @default(cuid())
-  name    String   @unique @db.VarChar(100)
-  tickets Ticket[]
+  id             String          @id @default(cuid())
+  name           String          @unique @db.VarChar(100)
+  tickets        Ticket[]
+  commonProblems CommonProblem[]
 }
 
 model Ticket {
@@ -87,12 +95,14 @@ model Ticket {
   categoryId      String
   createdById     String
   assignedToId    String?
+  commonProblemId Int?
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
   resolvedAt      DateTime?
   category        Category            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   createdBy       User                @relation("TicketCreator", fields: [createdById], references: [id], onDelete: Restrict)
   assignedTo      User?               @relation("TicketAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  commonProblem   CommonProblem?      @relation(fields: [commonProblemId], references: [id], onDelete: SetNull)
   comments        Comment[]
   supportRequests SupportRequest[]
   participants    TicketParticipant[]
@@ -103,6 +113,28 @@ model Ticket {
   @@index([assignedToId, status])
   @@index([status, priority, createdAt])
   @@index([categoryId])
+  @@index([commonProblemId])
+}
+
+// A reusable record for a recurring issue, separate from individual tickets.
+model CommonProblem {
+  id          Int                 @id @default(autoincrement())
+  title       String              @db.VarChar(160)
+  description String              @db.Text
+  solution    String?             @db.Text
+  status      CommonProblemStatus @default(OPEN)
+  categoryId  String
+  createdById String?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  resolvedAt  DateTime?
+  category    Category            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdBy   User?               @relation("CommonProblemCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  tickets     Ticket[]
+
+  @@index([status, createdAt])
+  @@index([categoryId])
+  @@index([createdById])
 }
 
 model Comment {

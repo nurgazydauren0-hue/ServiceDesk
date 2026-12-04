@@ -4,7 +4,7 @@
 
 ## Коротко, за 30 секунд
 
-«Данные ServiceDesk хранятся в PostgreSQL 17 в облаке Neon. В базе восемь основных таблиц: пользователи, категории, заявки, комментарии, обращения в центр поддержки (жалобы и вопросы по заявкам), участники заявок — коллеги с той же проблемой (связь «многие ко многим»), история изменений заявки (журнал «кто, что и когда») и оценка решения от 1 до 5 (связь «один к одному»). Они связаны внешними ключами, поэтому заявка не может ссылаться на несуществующего автора или категорию. Приложение работает с базой через Prisma ORM: структура описана в `prisma/schema.prisma`, а изменения структуры применяются миграциями. Пароли хранятся только в виде scrypt-хеша. Права проверяются на сервере: к каждому запросу добавляется условие `WHERE` по роли пользователя».
+«Данные ServiceDesk хранятся в PostgreSQL 17 в облаке Neon. В базе девять основных таблиц: пользователи, категории, заявки, отдельный каталог общих проблем, комментарии, обращения в центр поддержки, участники заявок, история изменений и оценки решений. Общую проблему можно связать с несколькими заявками, сохраняя отдельные карточки обращений. Таблицы связаны внешними ключами. Приложение работает с базой через Prisma ORM: структура описана в `prisma/schema.prisma`, а изменения структуры применяются миграциями. Пароли хранятся только в виде scrypt-хеша. Права проверяются на сервере: к каждому запросу добавляется условие `WHERE` по роли пользователя».
 
 ## Где находится база и как приложение к ней подключается
 
@@ -28,6 +28,9 @@ erDiagram
     User ||--o{ Ticket : "создаёт (createdById)"
     User |o--o{ Ticket : "исполняет (assignedToId)"
     Category ||--o{ Ticket : "классифицирует (categoryId)"
+    Category ||--o{ CommonProblem : "классифицирует (categoryId)"
+    User |o--o{ CommonProblem : "создал (createdById)"
+    CommonProblem |o--o{ Ticket : "группирует (commonProblemId)"
     Ticket ||--o{ Comment : "содержит (ticketId)"
     User ||--o{ Comment : "пишет (authorId)"
     Ticket ||--o{ SupportRequest : "отправлена в центр поддержки (ticketId)"
@@ -61,6 +64,7 @@ erDiagram
         text categoryId FK
         text createdById FK
         text assignedToId FK "может быть NULL"
+        int commonProblemId FK "может быть NULL"
         timestamp createdAt
         timestamp updatedAt
         timestamp resolvedAt "NULL, пока не решена"
@@ -105,6 +109,18 @@ erDiagram
         varchar_500 comment
         timestamp createdAt
         timestamp updatedAt
+    }
+    CommonProblem {
+        serial id PK
+        varchar_160 title
+        text description
+        text solution "может быть NULL"
+        CommonProblemStatus status "OPEN / IN_PROGRESS / RESOLVED"
+        text categoryId FK
+        text createdById FK "может быть NULL"
+        timestamp createdAt
+        timestamp updatedAt
+        timestamp resolvedAt "может быть NULL"
     }
 ```
 
@@ -157,6 +173,23 @@ erDiagram
 | `updatedAt` | timestamp | Prisma обновляет автоматически | когда менялась последний раз |
 | `resolvedAt` | timestamp | NULL | когда решена; нужно для отчётов о времени решения |
 | `sourceKey` | text | UNIQUE, NULL | служебный ключ демо-заявок, защищает от дублей при повторной загрузке |
+| `commonProblemId` | int | NULL, FK → CommonProblem | общая проблема, к которой относится заявка; связь необязательная |
+
+### CommonProblem — общие проблемы
+
+Самостоятельная карточка повторяющейся проблемы. Она хранит описание и решение отдельно от заявок, а несколько заявок могут ссылаться на одну общую проблему через необязательное поле `Ticket.commonProblemId`.
+
+| Поле | Тип | Ограничения | Зачем |
+| --- | --- | --- | --- |
+| `id` | serial (int) | первичный ключ, автоувеличение | идентификатор общей проблемы |
+| `title` | varchar(160) | NOT NULL | краткое название |
+| `description` | text | NOT NULL | описание повторяющейся проблемы |
+| `solution` | text | NULL | известное решение |
+| `status` | enum `CommonProblemStatus` | по умолчанию `OPEN` | OPEN, IN_PROGRESS, RESOLVED |
+| `categoryId` | text | NOT NULL, FK → Category | категория |
+| `createdById` | text | NULL, FK → User | автор; при удалении пользователя запись сохраняется |
+| `createdAt`, `updatedAt` | timestamp | автоматически | даты создания и последнего изменения |
+| `resolvedAt` | timestamp | NULL | когда проблему решили |
 
 ### Comment — комментарии
 
@@ -351,6 +384,7 @@ erDiagram
 | `20261126000000_support_requests` | создаёт таблицу `SupportRequest`, два ENUM-типа, индексы и внешние ключи; существующие таблицы не меняет |
 | `20261203000000_ticket_participants` | создаёт таблицу-связку `TicketParticipant` с составным ключом, индексом и двумя внешними ключами; существующие таблицы не меняет |
 | `20261204000000_ticket_history_rating` | создаёт `TicketEvent` (с ENUM `TicketEventType`) и `TicketRating` (с ограничением `CHECK`), индексы и внешние ключи; заполняет историю существующих заявок событиями создания, присоединения и обращений; существующие таблицы не меняет |
+| `20261204120000_common_problems` | создаёт `CommonProblem` и ENUM `CommonProblemStatus`, добавляет к заявке необязательный `commonProblemId`, индексы и внешние ключи; существующие строки не меняет |
 
 PostgreSQL помнит, какие миграции уже применены, в таблице `_prisma_migrations` (запрос 1.6). Команда `npm run db:migrate` (`prisma migrate deploy`) применяет только новые миграции и не трогает данные. Поэтому структура одинакова у всех участников и на любом компьютере.
 
