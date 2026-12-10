@@ -46,6 +46,7 @@ a.shared-title:hover,
 a.shared-title:hover > svg { color: var(--accent); }
 .shared-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
 .shared-author { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.shared-common-problem { font-size: 11px; color: var(--accent); }
 .shared-people,
 .shared-nobody { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
 .shared-people a { color: var(--accent); }

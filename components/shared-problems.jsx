@@ -79,6 +79,11 @@ export function SharedProblemRow({ ticket, busy, onJoin, onLeave, showAuthor = t
             </>
           )}
         </span>
+        {ticket.commonProblem && (
+          <span className="shared-common-problem">
+            {t('Карточка общей проблемы: {id}', { id: `CP-${String(ticket.commonProblem.id).padStart(4, '0')}` })}
+          </span>
+        )}
         <Participants ticket={ticket} />
       </div>
       <div className="shared-actions">
