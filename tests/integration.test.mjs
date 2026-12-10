@@ -263,12 +263,16 @@ after(async () => {
       });
       await prisma.user.deleteMany({ where: { id: { in: userIds } } });
     }
-    if (category || extraCategoryIds.length)
+    if (category || extraCategoryIds.length) {
+      const categoryIds = [...extraCategoryIds, ...(category ? [category.id] : [])];
+      // "У меня тоже" creates a CommonProblem in the ticket's category; it restricts category deletion.
+      await prisma.commonProblem.deleteMany({ where: { categoryId: { in: categoryIds } } });
       await prisma.category.deleteMany({
         where: {
-          id: { in: [...extraCategoryIds, ...(category ? [category.id] : [])] },
+          id: { in: categoryIds },
         },
       });
+    }
     const rateLimitKeys = [...fixtureEmails, elevationEmail].flatMap((email) =>
       ['login', 'register-email'].map((action) =>
         createHash('sha256').update(`${action}:${email}`).digest('hex'),
